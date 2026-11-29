@@ -103,12 +103,12 @@ export function Locations() {
             const n = counts.get(l.id) ?? 0
             return (
               <div key={l.id} className="settings-row">
-                <div>
+                <Link to={`/locations/${l.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
                   <div style={{ fontWeight: 700 }}>{l.name}</div>
                   <div className="faint" style={{ fontSize: '0.85rem' }}>
                     {KIND_LABEL[l.kind]} · {n} {n === 1 ? 'disc' : 'discs'}
                   </div>
-                </div>
+                </Link>
                 {canWrite && (
                   <div className="row">
                     <button type="button" className="btn" onClick={() => setEditing(l)}>

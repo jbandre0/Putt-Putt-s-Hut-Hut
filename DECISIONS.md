@@ -192,3 +192,45 @@ Files"), because a plain download link can do nothing there.
   on a computer, may be slow on a phone.
 - The iPhone share-sheet download path is untested on a real device.
 - Header row text on very narrow phones wraps ("3 discs / Clear filters").
+
+## Phase 2: Bags, flight chart, inventory (2026-11-29)
+
+**D36. Chart axes: stability (turn + fade) across, speed up.** His own flight
+numbers are used whenever he has entered them. Bands: putter up to speed 3,
+midrange to 6, fairway to 9, distance above; understable at -1 or less,
+overstable at 2.5 or more, straight between. Dots are drawn inside the band
+the analysis assigns (a speed 4 putter stays in the putter row), and labels
+that would overlap are skipped. Tapping any dot names it.
+
+**D37. Gaps and overlaps are suggestions.** Gaps are the empty cells of the
+4 by 3 grid, each with a plain reason and the discs he already owns that would
+fill it (keepers first). Off-center putter gaps are only mentioned when the bag
+has room. Overlaps group discs within 1 speed, 1 glide, and 0.5 turn and fade;
+same-mold groups are called out as likely backups.
+
+**D38. Tap to add, no drag and drop.** Faster one-handed and no extra
+library. The picker lists every disc in the hut (drafts excluded), shows
+which other bag a disc is in, and stops at the bag's slot count.
+
+**D39. A disc can be in several bags.** Bags are plans (tournament,
+practice); the disc's location is where it physically is. Only one bag can be
+active; switching turns the old one off first.
+
+**D40. Inventory checks.** A check snapshots the discs expected at a location
+or in a bag. Each is tapped Here or Missing; discs found that weren't expected
+can be added. Finishing stamps `last_verified_at` on confirmed discs, can mark
+missing discs lost or clear their location, and moves found discs there (or
+adds them to the bag). Unchecked discs are left alone. "What's in the car"
+appears on Home for every location of kind car, along with the active bag.
+
+**D41. Collection gains a chart view** that plots whatever the current
+filters show, so the same map works for the whole collection or a slice.
+
+**D42. Import guesses a location's kind from its name** (car, bag, shelf,
+storage, shipped) when it creates one.
+
+## Known issues (Phase 2)
+
+- Overlap groups can chain (A near B, B near C) into one larger group, which
+  may list more discs than truly fly alike.
+- The chart is a flat map, not flight-path curves. Curves can come later.

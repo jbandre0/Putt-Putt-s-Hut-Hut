@@ -4,19 +4,6 @@ import { Link } from 'react-router'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
 
-export function Bags() {
-  return (
-    <div>
-      <header className="page-header">
-        <h1>Bags</h1>
-      </header>
-      <EmptyState icon="bag" title="No bags packed yet">
-        Tournament bag, practice bag, the bag of shame. Bag building and the flight chart land in Phase 2.
-      </EmptyState>
-    </div>
-  )
-}
-
 export function Business() {
   return (
     <div>
@@ -50,6 +37,10 @@ export function More() {
         <h1>More</h1>
       </header>
       <div className="card more-list">
+        <Link to="/audit">
+          <Icon name="pin" />
+          Inventory and locations
+        </Link>
         <Link to="/wishlist">
           <Icon name="heart" />
           Wishlist

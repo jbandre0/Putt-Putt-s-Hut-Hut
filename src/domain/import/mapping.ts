@@ -5,7 +5,7 @@ import { findMold, type MoldSuggestion } from '../catalog/suggest'
 import { hexForColorName } from '../colors'
 import { draft } from '../defaults'
 import { parseDollars } from '../money/format'
-import type { Condition, DiscStatus, DiscType, Draft, Intent } from '../types'
+import type { Condition, DiscStatus, DiscType, Draft, Intent, LocationKind } from '../types'
 
 export type ImportField =
   | 'ignore'
@@ -416,4 +416,15 @@ export function parseAll(
   moldIndex: MoldSuggestion[],
 ): ParsedRow[] {
   return rows.map((r, i) => parseRow(r, mapping, i, moldIndex)).filter((p) => !p.errors.includes('Empty row'))
+}
+
+/** Guess what kind of place a location name is, for locations an import creates. */
+export function guessLocationKind(name: string): LocationKind {
+  const s = name.toLowerCase()
+  if (/\b(car|trunk|truck|van|jeep)\b/.test(s)) return 'car'
+  if (/\b(bag|backpack|cart)\b/.test(s)) return 'bag'
+  if (/\b(shelf|shelves|rack|wall)\b/.test(s)) return 'shelf'
+  if (/\b(bin|tote|box|storage|crate|closet|garage)\b/.test(s)) return 'storage'
+  if (/\b(shipped|mailed|sent)\b/.test(s)) return 'shipped'
+  return 'other'
 }

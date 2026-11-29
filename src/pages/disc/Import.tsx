@@ -7,7 +7,7 @@ import { saveNewDiscs, undoAddedDiscs, useMoldIndex, useRefreshAfterBulk } from 
 import { useRows } from '../../data/hooks'
 import { draft, todayIso } from '../../domain/defaults'
 import { discSubtitle, discTitle, flightLabel } from '../../domain/discs'
-import { FIELD_LABELS, guessMapping, parseAll, type ImportField, type ParsedRow } from '../../domain/import/mapping'
+import { FIELD_LABELS, guessLocationKind, guessMapping, parseAll, type ImportField, type ParsedRow } from '../../domain/import/mapping'
 import { formatCentsShort } from '../../domain/money/format'
 import type { Disc } from '../../domain/types'
 import { useToast } from '../../ui/Toast'
@@ -71,7 +71,7 @@ export function Import() {
       // Locations by name, created as needed
       const byName = new Map((locations.data ?? []).map((l) => [l.name.toLowerCase(), l.id]))
       if (newLocations.length) {
-        const created = await adapter.upsert('locations', newLocations.map((name) => draft('locations', { name, kind: 'other' })))
+        const created = await adapter.upsert('locations', newLocations.map((name) => draft('locations', { name, kind: guessLocationKind(name) })))
         for (const l of created) byName.set(l.name.toLowerCase(), l.id)
       }
       const items = good.map((p) => {

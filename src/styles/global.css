@@ -1587,3 +1587,234 @@ textarea {
   white-space: nowrap;
   flex: none;
 }
+
+/* ====================================================== Phase 2 additions */
+
+.flight-chart {
+  margin: 0;
+}
+
+.flight-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: manipulation;
+}
+
+.fc-cell {
+  fill: var(--surface-2);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.fc-gap {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-dasharray: 4 3;
+}
+
+.fc-gap-label {
+  fill: var(--accent-text);
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.fc-axis {
+  fill: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.fc-tick {
+  fill: var(--text-faint);
+  font-size: 10px;
+}
+
+.fc-dot {
+  cursor: pointer;
+  outline: none;
+}
+
+.fc-dot-mark {
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 1.5;
+}
+
+:root[data-theme='dark'] .fc-dot-mark {
+  stroke: rgba(255, 255, 255, 0.55);
+}
+
+.fc-dot-sel {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.fc-dot:focus-visible .fc-dot-mark {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.fc-label {
+  fill: var(--text);
+  font-size: 10.5px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.bag-grid {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 700px) {
+  .bag-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bag-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.bag-card:hover {
+  border-color: var(--accent);
+}
+
+.bag-fill {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.bag-fill span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.picker-row[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.picker-row:disabled {
+  opacity: 0.45;
+}
+
+.idea p {
+  margin: 0;
+}
+
+.idea.overlap {
+  border-style: dashed;
+}
+
+.quick-cards {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 700px) {
+  .quick-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.quick-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.quick-card svg {
+  color: var(--accent-text);
+  flex: none;
+}
+
+.quick-card span {
+  display: flex;
+  flex-direction: column;
+}
+
+.audit-list {
+  padding: 4px 10px;
+}
+
+.audit-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--border);
+}
+
+.audit-row:last-child {
+  border-bottom: 0;
+}
+
+.audit-row.verified .disc-title {
+  color: var(--positive);
+}
+
+.audit-row.missing .disc-title {
+  color: var(--negative);
+  text-decoration: line-through;
+}
+
+.audit-btn {
+  flex: none;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.audit-btn.here[aria-pressed='true'] {
+  background: var(--positive);
+  border-color: transparent;
+  color: #fff;
+}
+
+.audit-btn.missing[aria-pressed='true'] {
+  background: var(--negative);
+  border-color: transparent;
+  color: #fff;
+}

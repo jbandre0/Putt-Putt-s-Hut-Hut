@@ -8,6 +8,7 @@ const SIDEBAR: Array<{ to: string; label: string; icon: IconName }> = [
   { to: '/collection', label: 'Collection', icon: 'disc' },
   { to: '/bags', label: 'Bags', icon: 'bag' },
   { to: '/business', label: 'Business', icon: 'chart' },
+  { to: '/audit', label: 'Inventory', icon: 'pin' },
   { to: '/wishlist', label: 'Wishlist', icon: 'heart' },
   { to: '/settings', label: 'Settings', icon: 'gear' },
 ]

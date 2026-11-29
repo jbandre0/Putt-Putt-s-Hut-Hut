@@ -13,7 +13,11 @@ import { BatchPhotos } from '../pages/disc/BatchPhotos'
 import { Import } from '../pages/disc/Import'
 import { ToastProvider } from '../ui/Toast'
 import { Home } from '../pages/Home'
-import { Bags, Business, More, NotFound, Wishlist } from '../pages/Placeholders'
+import { Business, More, NotFound, Wishlist } from '../pages/Placeholders'
+import { Bags } from '../pages/bags/Bags'
+import { BagDetail } from '../pages/bags/BagDetail'
+import { AuditHome, AuditRun } from '../pages/audit/Audit'
+import { LocationView } from '../pages/audit/LocationView'
 import { Settings } from '../pages/Settings'
 import { SignIn } from '../pages/SignIn'
 import { Layout } from './Layout'
@@ -44,6 +48,10 @@ const router = createHashRouter([
       { path: 'collection/:id', element: <DiscDetail /> },
       { path: 'collection/:id/edit', element: <DiscFormPage /> },
       { path: 'bags', element: <Bags /> },
+      { path: 'bags/:id', element: <BagDetail /> },
+      { path: 'audit', element: <AuditHome /> },
+      { path: 'audit/:id', element: <AuditRun /> },
+      { path: 'locations/:id', element: <LocationView /> },
       { path: 'business', element: <Business /> },
       { path: 'wishlist', element: <Wishlist /> },
       { path: 'settings', element: <Settings /> },

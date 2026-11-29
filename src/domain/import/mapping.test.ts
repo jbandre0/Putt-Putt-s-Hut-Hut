@@ -6,6 +6,7 @@ import { collectionRows, COLLECTION_HEADERS } from '../export/collectionCsv'
 import { singleDiscBuy } from '../transactions'
 import type { Disc, Location } from '../types'
 import {
+  guessLocationKind,
   guessMapping,
   parseAll,
   parseCondition,
@@ -191,4 +192,11 @@ describe('singleDiscBuy', () => {
     expect(link).toMatchObject({ transaction_id: tx.id, disc_id: 'disc-1', direction: 'in', allocated_cents: 1999 })
     expect(() => singleDiscBuy('d', 12.5)).toThrow()
   })
+})
+
+describe('guessLocationKind', () => {
+  it.each([
+    ['Car', 'car'], ['Truck bed', 'car'], ['Tournament bag', 'bag'], ['Shelf A', 'shelf'], ['Bin 3', 'storage'],
+    ['Garage', 'storage'], ['Shipped', 'shipped'], ['Basement', 'other'], ['Cardboard', 'other'],
+  ])('%s -> %s', (name, kind) => expect(guessLocationKind(name)).toBe(kind))
 })

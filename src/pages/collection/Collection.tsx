@@ -21,6 +21,7 @@ import { Icon } from '../../ui/Icon'
 import { DiscVisual } from '../../ui/Photo'
 import { setCollectionState, useCollectionState, type ViewMode } from './collectionState'
 import { FilterSheet } from './FilterSheet'
+import { FlightChart } from '../../ui/FlightChart'
 import { BulkBar } from './BulkBar'
 import { Sheet } from '../../ui/Sheet'
 import { DEFAULT_FILTERS } from '../../domain/filters'
@@ -291,9 +292,15 @@ export function Collection() {
               {nActive > 0 && <span className="badge">{nActive}</span>}
             </button>
             <div className="segmented" role="group" aria-label="View">
-              {(['grid', 'list'] as ViewMode[]).map((m) => (
-                <button key={m} type="button" aria-pressed={view === m} aria-label={m === 'grid' ? 'Grid view' : 'List view'} onClick={() => setCollectionState({ view: m })}>
-                  <Icon name={m === 'grid' ? 'grid' : 'list'} size={18} />
+              {(['grid', 'list', 'chart'] as ViewMode[]).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={view === m}
+                  aria-label={m === 'grid' ? 'Grid view' : m === 'list' ? 'List view' : 'Flight chart view'}
+                  onClick={() => setCollectionState({ view: m })}
+                >
+                  <Icon name={m === 'grid' ? 'grid' : m === 'list' ? 'list' : 'chart'} size={18} />
                 </button>
               ))}
             </div>
@@ -377,7 +384,16 @@ export function Collection() {
             </EmptyState>
           ) : (
             <SelectionContext.Provider value={selection}>
-              {view === 'grid' ? <DiscGrid rows={rows} baggedIds={baggedIds} /> : <DiscList rows={rows} baggedIds={baggedIds} />}
+              {view === 'grid' ? (
+                <DiscGrid rows={rows} baggedIds={baggedIds} />
+              ) : view === 'list' ? (
+                <DiscList rows={rows} baggedIds={baggedIds} />
+              ) : (
+                <div className="card">
+                  <FlightChart discs={rows} mode="collection" onSelect={(d) => navigate(`/collection/${d.id}`)} />
+                  <p className="hint">Every dot is a disc in the current filter. Tap one to open it. Filter by type or brand to zoom in.</p>
+                </div>
+              )}
             </SelectionContext.Provider>
           )}
           {selecting && (

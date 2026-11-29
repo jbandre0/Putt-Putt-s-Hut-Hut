@@ -20,6 +20,11 @@ function Kpi({ icon, value, label }: { icon: IconName; value: string | number; l
 export function Home() {
   const discs = useRows('discs')
   const bags = useRows('bags')
+  const slots = useRows('bag_slots')
+  const locations = useRows('locations')
+  const cars = (locations.data ?? []).filter((l) => l.kind === 'car')
+  const activeBag = bags.data?.find((b) => b.is_active)
+  const activeCount = activeBag ? (slots.data ?? []).filter((s) => s.bag_id === activeBag.id).length : 0
   const owned = (discs.data ?? []).filter(inCollection)
   const keepers = owned.filter((d) => d.intent === 'keeper').length
   const flips = owned.filter((d) => d.intent === 'flip').length
@@ -63,6 +68,34 @@ export function Home() {
         >
           Every legendary stash starts with one disc. Add them fast, or bring in a spreadsheet.
         </EmptyState>
+      )}
+
+      {(activeBag || cars.length > 0) && (
+        <section className="quick-cards">
+          {activeBag && (
+            <Link to={`/bags/${activeBag.id}`} className="card quick-card">
+              <Icon name="bag" />
+              <span>
+                <strong>{activeBag.name}</strong>
+                <span className="faint">Active bag · {activeCount} discs</span>
+              </span>
+            </Link>
+          )}
+          {cars.map((c) => {
+            const n = owned.filter((d) => d.location_id === c.id).length
+            return (
+              <Link key={c.id} to={`/locations/${c.id}`} className="card quick-card">
+                <Icon name="car" />
+                <span>
+                  <strong>What's in the car</strong>
+                  <span className="faint">
+                    {c.name} · {n} disc{n === 1 ? '' : 's'}
+                  </span>
+                </span>
+              </Link>
+            )
+          })}
+        </section>
       )}
 
       {owned.length > 0 && <BackupStatus compact />}
