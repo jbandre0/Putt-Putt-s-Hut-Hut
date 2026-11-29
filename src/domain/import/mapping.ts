@@ -184,6 +184,14 @@ export function parseNewUsed(raw: string): boolean | null {
   return null
 }
 
+/** Rough type from speed: 1-3 putter, 4-6 midrange, 6.5-9 fairway, 9.5+ distance. */
+export function typeFromSpeed(speed: number): DiscType {
+  if (speed <= 3) return 'putter'
+  if (speed <= 6) return 'midrange'
+  if (speed <= 9) return 'fairway'
+  return 'distance'
+}
+
 /** "175", "175g", "175 g", "173-175" (takes the first). */
 export function parseWeight(raw: string): { value: number | null; warning?: string } {
   const s = raw.trim()
@@ -339,6 +347,12 @@ export function parseRow(
       }
       if (filled.length) warnings.push(`Filled ${filled.join(' and ')} from the mold catalog`)
     }
+  }
+
+  // Last resort: guess the type from speed so the flight chart can place it
+  if (d.type == null && d.speed != null) {
+    d.type = typeFromSpeed(d.speed)
+    warnings.push(`Type guessed as ${d.type} from speed ${d.speed}`)
   }
 
   const cond = get('condition')

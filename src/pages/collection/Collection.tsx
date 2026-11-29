@@ -1,6 +1,6 @@
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
-import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { createContext, useContext, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useCanWrite } from '../../data/DataProvider'
 import { useRows } from '../../data/hooks'
 import { discSubtitle, discTitle, flightLabel, searchText, TYPE_LABEL } from '../../domain/discs'
@@ -21,6 +21,9 @@ import { Icon } from '../../ui/Icon'
 import { DiscVisual } from '../../ui/Photo'
 import { setCollectionState, useCollectionState, type ViewMode } from './collectionState'
 import { FilterSheet } from './FilterSheet'
+import { BulkBar } from './BulkBar'
+import { Sheet } from '../../ui/Sheet'
+import { DEFAULT_FILTERS } from '../../domain/filters'
 
 const ROW_H = 68
 const CARD_TEXT_H = 84
@@ -30,6 +33,34 @@ function StatusChip({ d }: { d: Disc }) {
   if (d.status === 'listed') return <span className="chip chip-listed">Listed</span>
   if (d.status !== 'owned') return <span className="chip">{d.status[0]!.toUpperCase() + d.status.slice(1)}</span>
   return d.intent === 'keeper' ? <span className="chip chip-keeper">Keeper</span> : <span className="chip chip-flip">Flip</span>
+}
+
+interface Selection {
+  selecting: boolean
+  selected: ReadonlySet<string>
+  toggle: (id: string) => void
+}
+const SelectionContext = createContext<Selection>({ selecting: false, selected: new Set(), toggle: () => undefined })
+
+/** A link to the disc, or a toggle while selecting. */
+function Item({ d, className, style, children }: { d: Disc; className: string; style?: CSSProperties; children: ReactNode }) {
+  const sel = useContext(SelectionContext)
+  if (!sel.selecting) {
+    return (
+      <Link to={`/collection/${d.id}`} className={className} style={style}>
+        {children}
+      </Link>
+    )
+  }
+  const on = sel.selected.has(d.id)
+  return (
+    <button type="button" className={`${className} selectable`} style={style} aria-pressed={on} onClick={() => sel.toggle(d.id)}>
+      <span className={`select-check ${on ? 'on' : ''}`} aria-hidden>
+        {on ? '✓' : ''}
+      </span>
+      {children}
+    </button>
+  )
 }
 
 function useWidth(ref: React.RefObject<HTMLElement | null>): number {
@@ -62,9 +93,9 @@ function DiscList({ rows, baggedIds }: { rows: Disc[]; baggedIds: Set<string> })
       {virt.getVirtualItems().map((v) => {
         const d = rows[v.index]!
         return (
-          <Link
+          <Item
             key={d.id}
-            to={`/collection/${d.id}`}
+            d={d}
             className="disc-row"
             style={{ top: 0, height: ROW_H, transform: `translateY(${v.start - virt.options.scrollMargin}px)` }}
           >
@@ -82,7 +113,7 @@ function DiscList({ rows, baggedIds }: { rows: Disc[]; baggedIds: Set<string> })
                 {flightLabel(d)}
               </span>
             </span>
-          </Link>
+          </Item>
         )
       })}
     </div>
@@ -116,7 +147,7 @@ function DiscGrid({ rows, baggedIds }: { rows: Disc[]; baggedIds: Set<string> })
           }}
         >
           {rows.slice(v.index * cols, v.index * cols + cols).map((d) => (
-            <Link key={d.id} to={`/collection/${d.id}`} className="disc-card">
+            <Item key={d.id} d={d} className="disc-card">
               <div className="disc-card-media" style={{ height: cardW }}>
                 <DiscVisual disc={d} />
                 <span className="card-swatch" style={{ ['--swatch' as string]: d.color_hex ?? '#8a8a8a' }} aria-hidden />
@@ -134,7 +165,7 @@ function DiscGrid({ rows, baggedIds }: { rows: Disc[]; baggedIds: Set<string> })
                   <span className="flight">{flightLabel(d)}</span>
                 </span>
               </div>
-            </Link>
+            </Item>
           ))}
         </div>
       ))}
@@ -149,6 +180,10 @@ export function Collection() {
   const canWrite = useCanWrite()
   const { filters, sort, view, activeViewId } = useCollectionState()
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const navigate = useNavigate()
   const q = useDeferredValue(filters.q)
 
   const baggedIds = useMemo(() => new Set((slots.data ?? []).map((s) => s.disc_id)), [slots.data])
@@ -171,6 +206,26 @@ export function Collection() {
   const moldCount = useMemo(() => new Set(inHut.map((d) => d.mold?.toLowerCase())).size, [inHut])
   const nActive = activeFilterCount(filters)
   const views = (savedViews.data ?? []).filter((v) => v.scope === 'collection')
+  const drafts = useMemo(() => (data ?? []).filter((d) => d.is_draft).length, [data])
+  const selection = useMemo<Selection>(
+    () => ({
+      selecting,
+      selected,
+      toggle: (id) =>
+        setSelected((cur) => {
+          const next = new Set(cur)
+          if (next.has(id)) next.delete(id)
+          else next.add(id)
+          return next
+        }),
+    }),
+    [selecting, selected],
+  )
+  const selectedDiscs = useMemo(() => rows.filter((d) => selected.has(d.id)), [rows, selected])
+  const stopSelecting = () => {
+    setSelecting(false)
+    setSelected(new Set())
+  }
 
   const setType = (t: DiscType | 'all') =>
     setCollectionState({ filters: { ...filters, types: t === 'all' ? [] : filters.types.length === 1 && filters.types[0] === t ? [] : [t] }, activeViewId: null })
@@ -183,10 +238,10 @@ export function Collection() {
           <p>{isLoading ? 'Counting discs...' : `${inHut.length} discs in the hut · ${moldCount} molds`}</p>
         </div>
         {canWrite && (
-          <Link to="/collection/new" className="btn btn-primary" aria-label="Add a disc">
+          <button type="button" className="btn btn-primary" aria-label="Add discs" onClick={() => setAddOpen(true)}>
             <Icon name="plus" size={20} />
-            <span className="hide-sm">Add disc</span>
-          </Link>
+            <span className="hide-sm">Add discs</span>
+          </button>
         )}
       </header>
 
@@ -198,9 +253,9 @@ export function Collection() {
           title="No discs yet"
           action={
             canWrite ? (
-              <Link className="btn btn-primary" to="/collection/new">
-                Add the first disc
-              </Link>
+              <button type="button" className="btn btn-primary" onClick={() => setAddOpen(true)}>
+                Add the first discs
+              </button>
             ) : undefined
           }
         >
@@ -208,6 +263,15 @@ export function Collection() {
         </EmptyState>
       ) : (
         <>
+          {drafts > 0 && !filters.drafts && (
+            <button
+              type="button"
+              className="notice notice-btn"
+              onClick={() => setCollectionState({ filters: { ...DEFAULT_FILTERS, drafts: true }, activeViewId: null })}
+            >
+              {drafts} draft{drafts === 1 ? '' : 's'} from photos waiting for details. <strong>Show them</strong>
+            </button>
+          )}
           <div className="toolbar">
             <label className="search">
               <span className="visually-hidden">Search discs</span>
@@ -278,6 +342,11 @@ export function Collection() {
                 </button>
               )}
             </span>
+            {canWrite && (
+              <button type="button" className="btn icon-btn sm" onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
+                {selecting ? 'Done' : 'Select'}
+              </button>
+            )}
             <label className="sort">
               <span className="visually-hidden">Sort by</span>
               <select
@@ -306,13 +375,51 @@ export function Collection() {
             <EmptyState icon="search" title="Nothing matches">
               No disc fits all of that. Loosen a filter or two.
             </EmptyState>
-          ) : view === 'grid' ? (
-            <DiscGrid rows={rows} baggedIds={baggedIds} />
           ) : (
-            <DiscList rows={rows} baggedIds={baggedIds} />
+            <SelectionContext.Provider value={selection}>
+              {view === 'grid' ? <DiscGrid rows={rows} baggedIds={baggedIds} /> : <DiscList rows={rows} baggedIds={baggedIds} />}
+            </SelectionContext.Provider>
+          )}
+          {selecting && (
+            <BulkBar
+              selected={selectedDiscs}
+              visible={rows.length}
+              onSelectAll={() => setSelected(new Set(rows.map((d) => d.id)))}
+              onClear={() => setSelected(new Set())}
+              onDone={stopSelecting}
+            />
           )}
         </>
       )}
+
+      <Sheet open={addOpen} title="Add discs" onClose={() => setAddOpen(false)}>
+        <div className="more-list">
+          {[
+            ['/collection/quick', 'Quick add', 'Fastest. Remembers brand, plastic and location.', 'plus'],
+            ['/collection/photos', 'From photos', 'Each photo becomes a draft to finish later.', 'grid'],
+            ['/collection/import', 'Import a spreadsheet', 'CSV file or paste from a sheet.', 'list'],
+            ['/collection/new', 'Full form', 'Every field at once.', 'disc'],
+          ].map(([to, title, desc, icon]) => (
+            <a
+              key={to}
+              href={`#${to}`}
+              onClick={(e) => {
+                e.preventDefault()
+                setAddOpen(false)
+                navigate(to!)
+              }}
+            >
+              <Icon name={icon as 'plus'} />
+              <span>
+                <span style={{ display: 'block' }}>{title}</span>
+                <span className="faint" style={{ fontWeight: 500, fontSize: '0.85rem' }}>
+                  {desc}
+                </span>
+              </span>
+            </a>
+          ))}
+        </div>
+      </Sheet>
 
       <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)} filters={filters} sort={sort} view={view} facets={facets} />
     </div>

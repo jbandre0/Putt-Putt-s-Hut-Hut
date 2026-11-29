@@ -297,6 +297,12 @@ export function DiscDetail() {
 
       <Photos disc={d} canWrite={canWrite} />
 
+      {canWrite && (
+        <Link to={`/collection/quick?like=${d.id}`} className="btn btn-block">
+          <Icon name="plus" size={18} /> Add another like this
+        </Link>
+      )}
+
       <section className="card">
         <h2 style={{ marginBottom: 10 }}>Flight</h2>
         <div className="flight-big">

@@ -137,3 +137,58 @@ writes a condition log entry automatically, and the detail page has a quick
   iPhone photos and Safari's encoder are not yet tested.
 - Photo display through Supabase signed URLs is not yet tested live.
 - The bottom tab bar highlights nothing on Settings sub-pages.
+
+## Phase 1b: Fast entry, import and export (2026-11-29)
+
+**D26. The mold catalog is bundled, not seeded into the database.** About 120
+common molds live in `src/domain/catalog/molds.ts`, so autocomplete works
+offline and in on-device mode with no migration. Numbers were hand-curated
+from memory of manufacturer-published values and are a starting point, not an
+official database. The `mold_catalog` table now holds only his custom molds,
+which win over the bundled list.
+
+**D27. Custom molds are learned automatically.** When a disc with a mold the
+catalog doesn't know is saved through quick add or import (with a type and
+speed), it is stored as a custom mold. Settings > Molds lets him fix numbers.
+
+**D28. Price paid creates a real purchase.** Quick add and import record a
+buy transaction plus a disc link for each disc with a price, dated the
+acquired date (or today). This keeps transactions the single source of cost
+basis (D8). Import marks these "Imported from spreadsheet".
+
+**D29. Undo for adding is different from removing.** "Undo" right after
+quick add, or "Undo this import", soft-deletes the discs and the purchases
+recorded with them. Normal removal keeps money history. Locations created by
+an import stay after an undo.
+
+**D30. Import tags every disc** `import-YYYY-MM-DD` so a batch can be found,
+filtered, or undone together. When a mold is known but its numbers are
+missing, they come from the catalog; when nothing is known but a speed, the
+type is guessed from speed (with a note in the preview).
+
+**D31. Remembered quick-add fields are per device** (brand, plastic, keeper or
+flip, condition, location) in localStorage.
+
+**D32. Batch photos: one photo, one draft.** Extra photos for a disc can be
+added on its page afterward.
+
+**D33. Bulk edits use one upsert of full rows** (chunked by the adapter), not
+one request per disc, and offer Undo by writing the previous rows back.
+
+**D34. Backups are two files.** The JSON backup holds every row (including
+soft-deleted ones and history) and settings. Photos go in a separate .zip
+(stored without recompression). Restoring into a different household rewrites
+household ids and photo paths. "Last backup" shows on Home when older than
+14 days and always on Settings. Restoring counts as a backup.
+
+**D35. Downloads on iPhone home-screen app use the share sheet** ("Save to
+Files"), because a plain download link can do nothing there.
+
+## Known issues (Phase 1b)
+
+- Catalog flight numbers are from memory of published values; some may be off
+  by a half step. Personal and custom numbers override them.
+- Photo zip export loads every photo into memory; fine for hundreds of photos
+  on a computer, may be slow on a phone.
+- The iPhone share-sheet download path is untested on a real device.
+- Header row text on very narrow phones wraps ("3 discs / Clear filters").

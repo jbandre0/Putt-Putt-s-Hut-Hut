@@ -6,6 +6,7 @@ import { useCanWrite, useData, useReady } from '../data/DataProvider'
 import { useInvalidateAll, useMembers, useRows } from '../data/hooks'
 import { generateSeed, SEED_TAG } from '../domain/seed/generate'
 import { Icon } from '../ui/Icon'
+import { BackupStatus } from './settings/Backup'
 
 const TESTING_KEY = 'pphh.testing'
 
@@ -214,6 +215,19 @@ export function Settings() {
         <Link to="/settings/locations">
           <Icon name="pin" />
           Locations
+        </Link>
+        <Link to="/settings/molds">
+          <Icon name="disc" />
+          Molds
+        </Link>
+      </section>
+
+      <section className="card settings-section more-list">
+        <h2>Backup</h2>
+        <BackupStatus />
+        <Link to="/settings/backup">
+          <Icon name="stack" />
+          Backup, restore and export
         </Link>
       </section>
 

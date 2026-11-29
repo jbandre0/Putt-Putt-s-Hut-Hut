@@ -6,6 +6,11 @@ import { Collection } from '../pages/collection/Collection'
 import { DiscDetail } from '../pages/disc/DiscDetail'
 import { DiscFormPage } from '../pages/disc/DiscFormPage'
 import { Locations } from '../pages/settings/Locations'
+import { Backup } from '../pages/settings/Backup'
+import { Molds } from '../pages/settings/Molds'
+import { QuickAdd } from '../pages/disc/QuickAdd'
+import { BatchPhotos } from '../pages/disc/BatchPhotos'
+import { Import } from '../pages/disc/Import'
 import { ToastProvider } from '../ui/Toast'
 import { Home } from '../pages/Home'
 import { Bags, Business, More, NotFound, Wishlist } from '../pages/Placeholders'
@@ -33,6 +38,9 @@ const router = createHashRouter([
       { index: true, element: <Home /> },
       { path: 'collection', element: <Collection /> },
       { path: 'collection/new', element: <DiscFormPage key="new" /> },
+      { path: 'collection/quick', element: <QuickAdd /> },
+      { path: 'collection/photos', element: <BatchPhotos /> },
+      { path: 'collection/import', element: <Import /> },
       { path: 'collection/:id', element: <DiscDetail /> },
       { path: 'collection/:id/edit', element: <DiscFormPage /> },
       { path: 'bags', element: <Bags /> },
@@ -40,6 +48,8 @@ const router = createHashRouter([
       { path: 'wishlist', element: <Wishlist /> },
       { path: 'settings', element: <Settings /> },
       { path: 'settings/locations', element: <Locations /> },
+      { path: 'settings/backup', element: <Backup /> },
+      { path: 'settings/molds', element: <Molds /> },
       { path: 'more', element: <More /> },
       { path: '*', element: <NotFound /> },
     ],

@@ -5,6 +5,7 @@ import { inCollection } from '../domain/discs'
 import { BrandBadge } from '../ui/Brand'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon, type IconName } from '../ui/Icon'
+import { BackupStatus } from './settings/Backup'
 
 function Kpi({ icon, value, label }: { icon: IconName; value: string | number; label: string }) {
   return (
@@ -50,14 +51,21 @@ export function Home() {
           icon="disc"
           title="The hut is empty. Suspiciously empty."
           action={
-            <Link className="btn btn-primary" to="/collection">
-              Go to the collection
-            </Link>
+            <div className="row" style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Link className="btn btn-primary" to="/collection/quick">
+                Quick add
+              </Link>
+              <Link className="btn" to="/collection/import">
+                Import a spreadsheet
+              </Link>
+            </div>
           }
         >
-          Every legendary stash starts with one disc. Fast add and spreadsheet import are coming next.
+          Every legendary stash starts with one disc. Add them fast, or bring in a spreadsheet.
         </EmptyState>
       )}
+
+      {owned.length > 0 && <BackupStatus compact />}
 
       {listed > 0 && (
         <div className="card row">

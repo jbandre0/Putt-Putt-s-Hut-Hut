@@ -105,6 +105,12 @@ describe('parseRow', () => {
     expect(r.draft?.manufacturer).toBe('Discraft')
   })
 
+  it('guesses the type from speed for unknown molds', () => {
+    const r = parseRow({ Mold: 'Shop Special', Flight: '8/5/-2/1' }, guessMapping(['Mold', 'Flight']), 0, index)
+    expect(r.draft?.type).toBe('fairway')
+    expect(r.warnings).toContain('Type guessed as fairway from speed 8')
+  })
+
   it('rejects rows with no mold or brand and skips blank rows', () => {
     const rows = parseAll([{ Mold: '', Brand: '', Weight: '170' }, { Mold: '', Brand: '' }], guessMapping(['Mold', 'Brand', 'Weight']), index)
     expect(rows).toHaveLength(1)
