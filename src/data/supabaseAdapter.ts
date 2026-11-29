@@ -1,0 +1,209 @@
+// Supabase adapter. Uses only the anon key plus the signed-in user's session;
+// Row Level Security decides what this user may read and write.
+import type { SupabaseClient } from '@supabase/supabase-js'
+import {
+  TABLE_ORDER,
+  type Draft,
+  type HouseholdMember,
+  type HouseholdSettings,
+  type RowOf,
+  type TableName,
+  type Uuid,
+} from '../domain/types'
+import {
+  asArray,
+  EXPORT_FORMAT,
+  EXPORT_SCHEMA_VERSION,
+  type DataAdapter,
+  type ExportBundle,
+  type ImportOptions,
+  type ImportReport,
+  type PhotoStore,
+} from './adapter'
+import { planImport } from './importPlan'
+
+export const PHOTO_BUCKET = 'disc-photos'
+const PAGE = 1000 // PostgREST default max rows per request
+const WRITE_CHUNK = 250
+const SIGNED_URL_SECONDS = 60 * 60
+
+// Server-managed columns are never sent from the client.
+function stripServerFields<T extends object>(row: T): T {
+  const { version: _v, updated_at: _u, ...rest } = row as Record<string, unknown>
+  void _v
+  void _u
+  return rest as T
+}
+
+function fail(error: { message: string } | null, what: string): void {
+  if (error) throw new Error(`${what}: ${error.message}`)
+}
+
+export class SupabaseAdapter implements DataAdapter {
+  readonly kind = 'supabase' as const
+  readonly photos: PhotoStore
+  private signed = new Map<string, { url: string; expires: number }>()
+
+  constructor(
+    private sb: SupabaseClient,
+    readonly householdId: Uuid,
+  ) {
+    this.photos = {
+      upload: async (path, blob) => {
+        const { error } = await this.sb.storage
+          .from(PHOTO_BUCKET)
+          .upload(path, blob, { contentType: blob.type || 'image/webp', upsert: true, cacheControl: '31536000' })
+        fail(error, 'Photo upload failed')
+      },
+      url: async (path) => {
+        const hit = this.signed.get(path)
+        if (hit && hit.expires > Date.now() + 60_000) return hit.url
+        const { data, error } = await this.sb.storage.from(PHOTO_BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS)
+        fail(error, 'Could not load photo')
+        this.signed.set(path, { url: data!.signedUrl, expires: Date.now() + SIGNED_URL_SECONDS * 1000 })
+        return data!.signedUrl
+      },
+      remove: async (paths) => {
+        if (paths.length === 0) return
+        const { error } = await this.sb.storage.from(PHOTO_BUCKET).remove(paths)
+        fail(error, 'Photo delete failed')
+      },
+    }
+  }
+
+  async list<T extends TableName>(table: T, opts?: { includeDeleted?: boolean }): Promise<RowOf<T>[]> {
+    const out: RowOf<T>[] = []
+    for (let from = 0; ; from += PAGE) {
+      let q = this.sb.from(table).select('*').eq('household_id', this.householdId)
+      if (!opts?.includeDeleted) q = q.is('deleted_at', null)
+      const { data, error } = await q.order('id').range(from, from + PAGE - 1)
+      fail(error, `Loading ${table} failed`)
+      out.push(...((data ?? []) as RowOf<T>[]))
+      if (!data || data.length < PAGE) break
+    }
+    return out
+  }
+
+  async get<T extends TableName>(table: T, id: Uuid): Promise<RowOf<T> | null> {
+    const { data, error } = await this.sb.from(table).select('*').eq('id', id).maybeSingle()
+    fail(error, `Loading ${table} failed`)
+    return (data as RowOf<T> | null) ?? null
+  }
+
+  async upsert<T extends TableName>(table: T, rows: Draft<T> | Draft<T>[]): Promise<RowOf<T>[]> {
+    const all = asArray(rows).map((r) => stripServerFields({ ...r, household_id: this.householdId }))
+    const out: RowOf<T>[] = []
+    for (let i = 0; i < all.length; i += WRITE_CHUNK) {
+      const { data, error } = await this.sb
+        .from(table)
+        .upsert(all.slice(i, i + WRITE_CHUNK), { onConflict: 'id' })
+        .select('*')
+      fail(error, `Saving ${table} failed`)
+      out.push(...((data ?? []) as RowOf<T>[]))
+    }
+    return out
+  }
+
+  async update<T extends TableName>(table: T, id: Uuid, patch: Partial<Draft<T>>): Promise<RowOf<T>> {
+    const body = stripServerFields({ ...patch }) as Record<string, unknown>
+    delete body.id
+    delete body.household_id
+    const { data, error } = await this.sb.from(table).update(body).eq('id', id).select('*').single()
+    fail(error, `Saving ${table} failed`)
+    return data as RowOf<T>
+  }
+
+  private async setDeleted(table: TableName, ids: Uuid | Uuid[], value: string | null): Promise<void> {
+    const list = asArray(ids)
+    for (let i = 0; i < list.length; i += WRITE_CHUNK) {
+      const { error } = await this.sb
+        .from(table)
+        .update({ deleted_at: value })
+        .in('id', list.slice(i, i + WRITE_CHUNK))
+      fail(error, value ? 'Delete failed' : 'Restore failed')
+    }
+  }
+
+  delete(table: TableName, ids: Uuid | Uuid[]): Promise<void> {
+    return this.setDeleted(table, ids, new Date().toISOString())
+  }
+
+  restore(table: TableName, ids: Uuid | Uuid[]): Promise<void> {
+    return this.setDeleted(table, ids, null)
+  }
+
+  async getSettings(): Promise<HouseholdSettings> {
+    const { data, error } = await this.sb
+      .from('household_settings')
+      .select('*')
+      .eq('household_id', this.householdId)
+      .single()
+    fail(error, 'Loading settings failed')
+    return data as HouseholdSettings
+  }
+
+  async updateSettings(patch: Partial<Omit<HouseholdSettings, 'household_id'>>): Promise<HouseholdSettings> {
+    const body = stripServerFields({ ...patch }) as Record<string, unknown>
+    delete body.household_id
+    delete body.created_at
+    const { data, error } = await this.sb
+      .from('household_settings')
+      .update(body)
+      .eq('household_id', this.householdId)
+      .select('*')
+      .single()
+    fail(error, 'Saving settings failed')
+    return data as HouseholdSettings
+  }
+
+  async listMembers(): Promise<HouseholdMember[]> {
+    const { data, error } = await this.sb
+      .from('household_members')
+      .select('household_id, user_id, role, display_name')
+      .eq('household_id', this.householdId)
+    fail(error, 'Loading members failed')
+    return (data ?? []) as HouseholdMember[]
+  }
+
+  async exportAll(): Promise<ExportBundle> {
+    const tables = {} as ExportBundle['tables']
+    for (const t of TABLE_ORDER) {
+      ;(tables as Record<string, unknown>)[t] = await this.list(t, { includeDeleted: true })
+    }
+    return {
+      format: EXPORT_FORMAT,
+      schemaVersion: EXPORT_SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      sourceHouseholdId: this.householdId,
+      settings: await this.getSettings(),
+      tables,
+    }
+  }
+
+  async importAll(bundle: ExportBundle, opts: ImportOptions): Promise<ImportReport> {
+    const report: ImportReport = { inserted: 0, updated: 0, softDeleted: 0, byTable: {} }
+    for (const step of planImport(bundle, this.householdId)) {
+      const existing = await this.list(step.table, { includeDeleted: true })
+      const existingIds = new Set(existing.map((r) => r.id))
+      for (const r of step.rows) {
+        if (existingIds.has(r.id)) report.updated++
+        else report.inserted++
+      }
+      if (step.rows.length) await this.upsert(step.table, step.rows as never)
+      if (opts.mode === 'replace') {
+        const incoming = new Set(step.rows.map((r) => r.id))
+        const stale = existing.filter((r) => !incoming.has(r.id) && r.deleted_at == null).map((r) => r.id)
+        if (stale.length) await this.delete(step.table, stale)
+        report.softDeleted += stale.length
+      }
+      report.byTable[step.table] = step.rows.length
+    }
+    if (bundle.settings) {
+      const { household_id: _h, created_at: _c, ...rest } = bundle.settings
+      void _h
+      void _c
+      await this.updateSettings(rest)
+    }
+    return report
+  }
+}
