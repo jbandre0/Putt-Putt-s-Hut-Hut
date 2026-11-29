@@ -2,8 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { createHashRouter, RouterProvider } from 'react-router'
 import { DataProvider, useData } from '../data/DataProvider'
-import { Collection } from '../pages/Collection'
-import { DiscDetail } from '../pages/DiscDetail'
+import { Collection } from '../pages/collection/Collection'
+import { DiscDetail } from '../pages/disc/DiscDetail'
+import { DiscFormPage } from '../pages/disc/DiscFormPage'
+import { Locations } from '../pages/settings/Locations'
+import { ToastProvider } from '../ui/Toast'
 import { Home } from '../pages/Home'
 import { Bags, Business, More, NotFound, Wishlist } from '../pages/Placeholders'
 import { Settings } from '../pages/Settings'
@@ -29,11 +32,14 @@ const router = createHashRouter([
     children: [
       { index: true, element: <Home /> },
       { path: 'collection', element: <Collection /> },
+      { path: 'collection/new', element: <DiscFormPage key="new" /> },
       { path: 'collection/:id', element: <DiscDetail /> },
+      { path: 'collection/:id/edit', element: <DiscFormPage /> },
       { path: 'bags', element: <Bags /> },
       { path: 'business', element: <Business /> },
       { path: 'wishlist', element: <Wishlist /> },
       { path: 'settings', element: <Settings /> },
+      { path: 'settings/locations', element: <Locations /> },
       { path: 'more', element: <More /> },
       { path: '*', element: <NotFound /> },
     ],
@@ -84,7 +90,9 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <DataProvider>
-        <Gate />
+        <ToastProvider>
+          <Gate />
+        </ToastProvider>
       </DataProvider>
     </QueryClientProvider>
   )

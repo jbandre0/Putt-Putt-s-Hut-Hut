@@ -26,6 +26,44 @@ export function discSubtitle(d: Pick<Disc, 'manufacturer' | 'plastic' | 'weight_
   return [d.manufacturer, d.plastic, d.weight_g ? `${d.weight_g}g` : null].filter(Boolean).join(' · ')
 }
 
+export interface Flight {
+  speed: number | null
+  glide: number | null
+  turn: number | null
+  fade: number | null
+}
+
+/** His own numbers when he has entered them, else the manufacturer's. Per field. */
+export function effectiveFlight(d: Pick<Disc, 'speed' | 'glide' | 'turn' | 'fade' | 'personal_speed' | 'personal_glide' | 'personal_turn' | 'personal_fade'>): Flight {
+  return {
+    speed: d.personal_speed ?? d.speed,
+    glide: d.personal_glide ?? d.glide,
+    turn: d.personal_turn ?? d.turn,
+    fade: d.personal_fade ?? d.fade,
+  }
+}
+
+export function hasPersonalFlight(d: Pick<Disc, 'personal_speed' | 'personal_glide' | 'personal_turn' | 'personal_fade'>): boolean {
+  return d.personal_speed != null || d.personal_glide != null || d.personal_turn != null || d.personal_fade != null
+}
+
+export const TYPE_LABEL: Record<string, string> = {
+  putter: 'Putter',
+  midrange: 'Midrange',
+  fairway: 'Fairway',
+  distance: 'Distance',
+  other: 'Other',
+}
+
+export const STATUS_LABEL: Record<string, string> = {
+  owned: 'In the hut',
+  listed: 'Listed',
+  sold: 'Sold',
+  traded: 'Traded',
+  gifted: 'Gifted',
+  lost: 'Lost',
+}
+
 /** Lowercased text used for quick search. */
 export function searchText(d: Disc): string {
   return [d.mold, d.manufacturer, d.plastic, d.color, d.stamp, d.type, ...d.tags]

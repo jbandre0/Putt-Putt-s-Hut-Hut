@@ -93,3 +93,47 @@ the household.
   project. RLS logic is tested on PGlite and the live check script.
 - JS bundle is about 430 KB (135 KB gzipped), mostly supabase-js. Revisit in
   the Phase 4 performance pass.
+
+## Phase 1a: Collection core (2026-11-29)
+
+**D17. Photo storage layout.** `<household>/<disc>/<uuid>.<ext>` with a
+`<uuid>.thumb.<ext>` sibling. The first entry in `photo_paths` is the cover.
+Deleting a single photo removes its files (photos are not records, so there is
+nothing to soft delete). Soft deleting a disc keeps its photos so undo works.
+
+**D18. Compression ladder.** Long edge 1200px, WebP at quality 0.82 stepping
+down to 0.58 until the file is under about 160 KB; thumbnail 320px under about
+30 KB. If the browser cannot encode WebP (older Safari), it falls back to JPEG
+automatically. Measured on a 12 MP, 4.9 MB test image: 49 KB main, 2 KB thumb.
+
+**D19. Flight number inputs are `type=number`.** On iPhone this shows the
+keyboard that has a minus sign (needed for turn). Commas are accepted as
+decimal points and values round to one decimal, matching `numeric(3,1)`.
+
+**D20. Status is editable directly for now.** The proper list and sell flows
+(Phase 3b) will change status together with a transaction. Until then the
+form lets him set it by hand.
+
+**D21. Collection defaults to "in the hut".** Owned and listed discs show by
+default; sold, traded, gifted, and lost discs appear through the Status filter.
+
+**D22. Where view state lives.** Filters stay in memory while moving around
+the app. Sort and grid or list are remembered per device. Saved views are
+stored in the database, so both household members see them.
+
+**D23. Learning from his own collection.** Typing a mold he already owns fills
+in brand, type, and flight numbers from the most recently edited match. The
+shared mold catalog adds to this in Phase 1b.
+
+**D24. Locations are removed only when empty.** Bulk move arrives in Phase 1b.
+
+**D25. Condition changes are logged.** Changing condition on the edit form
+writes a condition log entry automatically, and the detail page has a quick
+"Log condition" entry for wear and flight changes.
+
+## Known issues (Phase 1a)
+
+- Photo compression was tested with a generated image in desktop Chrome. Real
+  iPhone photos and Safari's encoder are not yet tested.
+- Photo display through Supabase signed URLs is not yet tested live.
+- The bottom tab bar highlights nothing on Settings sub-pages.

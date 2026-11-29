@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from '../app/theme'
 import { APP } from '../config'
 import { useCanWrite, useData, useReady } from '../data/DataProvider'
 import { useInvalidateAll, useMembers, useRows } from '../data/hooks'
 import { generateSeed, SEED_TAG } from '../domain/seed/generate'
+import { Icon } from '../ui/Icon'
 
 const TESTING_KEY = 'pphh.testing'
 
@@ -205,6 +207,14 @@ export function Settings() {
             </div>
           </>
         )}
+      </section>
+
+      <section className="card settings-section more-list">
+        <h2>Collection</h2>
+        <Link to="/settings/locations">
+          <Icon name="pin" />
+          Locations
+        </Link>
       </section>
 
       {mode === 'supabase' && (

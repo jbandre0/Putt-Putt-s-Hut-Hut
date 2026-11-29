@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, ScrollRestoration } from 'react-router'
 import { useData, useReady } from '../data/DataProvider'
 import { Icon, type IconName } from '../ui/Icon'
 import { Brand } from '../ui/Brand'
@@ -46,6 +46,7 @@ export function Layout() {
       <main className="main" id="main">
         <Outlet />
       </main>
+      <ScrollRestoration />
 
       <nav className="bottom-nav" aria-label="Main">
         {BOTTOM.map((l) => (

@@ -1,0 +1,320 @@
+import { useWindowVirtualizer } from '@tanstack/react-virtual'
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { useCanWrite } from '../../data/DataProvider'
+import { useRows } from '../../data/hooks'
+import { discSubtitle, discTitle, flightLabel, searchText, TYPE_LABEL } from '../../domain/discs'
+import {
+  activeFilterCount,
+  countByType,
+  facets as getFacets,
+  matchesFilters,
+  normalizeFilters,
+  SORT_LABELS,
+  sortDiscs,
+  type DiscSort,
+  type SortKey,
+} from '../../domain/filters'
+import { DISC_TYPES, type Disc, type DiscType } from '../../domain/types'
+import { EmptyState } from '../../ui/EmptyState'
+import { Icon } from '../../ui/Icon'
+import { DiscVisual } from '../../ui/Photo'
+import { setCollectionState, useCollectionState, type ViewMode } from './collectionState'
+import { FilterSheet } from './FilterSheet'
+
+const ROW_H = 68
+const CARD_TEXT_H = 84
+const GAP = 12
+
+function StatusChip({ d }: { d: Disc }) {
+  if (d.status === 'listed') return <span className="chip chip-listed">Listed</span>
+  if (d.status !== 'owned') return <span className="chip">{d.status[0]!.toUpperCase() + d.status.slice(1)}</span>
+  return d.intent === 'keeper' ? <span className="chip chip-keeper">Keeper</span> : <span className="chip chip-flip">Flip</span>
+}
+
+function useWidth(ref: React.RefObject<HTMLElement | null>): number {
+  const [w, setW] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    setW(el.clientWidth)
+    const ro = new ResizeObserver(([e]) => setW(e!.contentRect.width))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [ref])
+  return w
+}
+
+function columnsFor(width: number): number {
+  if (width < 520) return 2
+  if (width < 780) return 3
+  if (width < 1020) return 4
+  return 5
+}
+
+function DiscList({ rows, baggedIds }: { rows: Disc[]; baggedIds: Set<string> }) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const [offset, setOffset] = useState(0)
+  useLayoutEffect(() => setOffset(listRef.current?.offsetTop ?? 0), [])
+  const virt = useWindowVirtualizer({ count: rows.length, estimateSize: () => ROW_H, overscan: 10, scrollMargin: offset })
+  return (
+    <div ref={listRef} className="disc-list" style={{ height: virt.getTotalSize(), position: 'relative' }}>
+      {virt.getVirtualItems().map((v) => {
+        const d = rows[v.index]!
+        return (
+          <Link
+            key={d.id}
+            to={`/collection/${d.id}`}
+            className="disc-row"
+            style={{ top: 0, height: ROW_H, transform: `translateY(${v.start - virt.options.scrollMargin}px)` }}
+          >
+            <span className="swatch" style={{ ['--swatch' as string]: d.color_hex ?? '#8a8a8a' }} aria-hidden />
+            <span className="disc-main">
+              <span className="disc-title">
+                {discTitle(d)}
+                {baggedIds.has(d.id) && <Icon name="bag" size={14} label="In a bag" />}
+              </span>
+              <span className="disc-sub">{discSubtitle(d)}</span>
+            </span>
+            <span className="disc-side">
+              <StatusChip d={d} />
+              <span className="flight" aria-label="Flight numbers">
+                {flightLabel(d)}
+              </span>
+            </span>
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
+
+function DiscGrid({ rows, baggedIds }: { rows: Disc[]; baggedIds: Set<string> }) {
+  const gridRef = useRef<HTMLDivElement>(null)
+  const width = useWidth(gridRef)
+  const cols = columnsFor(width)
+  const cardW = width ? (width - GAP * (cols - 1)) / cols : 160
+  const rowH = cardW + CARD_TEXT_H + GAP
+  const rowCount = Math.ceil(rows.length / cols)
+  const [offset, setOffset] = useState(0)
+  useLayoutEffect(() => setOffset(gridRef.current?.offsetTop ?? 0), [])
+  const virt = useWindowVirtualizer({ count: rowCount, estimateSize: () => rowH, overscan: 4, scrollMargin: offset })
+  // Row height depends on width, so re-measure when it changes.
+  useLayoutEffect(() => virt.measure(), [rowH, virt])
+
+  return (
+    <div ref={gridRef} style={{ height: virt.getTotalSize(), position: 'relative' }}>
+      {virt.getVirtualItems().map((v) => (
+        <div
+          key={v.key}
+          className="grid-row"
+          style={{
+            transform: `translateY(${v.start - virt.options.scrollMargin}px)`,
+            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+            gap: GAP,
+            height: rowH - GAP,
+          }}
+        >
+          {rows.slice(v.index * cols, v.index * cols + cols).map((d) => (
+            <Link key={d.id} to={`/collection/${d.id}`} className="disc-card">
+              <div className="disc-card-media" style={{ height: cardW }}>
+                <DiscVisual disc={d} />
+                <span className="card-swatch" style={{ ['--swatch' as string]: d.color_hex ?? '#8a8a8a' }} aria-hidden />
+                {baggedIds.has(d.id) && (
+                  <span className="card-bag" title="In a bag">
+                    <Icon name="bag" size={14} label="In a bag" />
+                  </span>
+                )}
+              </div>
+              <div className="disc-card-text">
+                <span className="disc-title">{discTitle(d)}</span>
+                <span className="disc-sub">{discSubtitle(d)}</span>
+                <span className="row" style={{ gap: 6, justifyContent: 'space-between' }}>
+                  <StatusChip d={d} />
+                  <span className="flight">{flightLabel(d)}</span>
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function Collection() {
+  const { data, isLoading, error } = useRows('discs')
+  const slots = useRows('bag_slots')
+  const savedViews = useRows('saved_views')
+  const canWrite = useCanWrite()
+  const { filters, sort, view, activeViewId } = useCollectionState()
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const q = useDeferredValue(filters.q)
+
+  const baggedIds = useMemo(() => new Set((slots.data ?? []).map((s) => s.disc_id)), [slots.data])
+  const ctx = useMemo(() => ({ baggedIds }), [baggedIds])
+  const indexed = useMemo(() => (data ?? []).map((d) => ({ d, text: searchText(d) })), [data])
+  const facets = useMemo(() => getFacets(data ?? []), [data])
+
+  // Everything except the type chips, so chip counts reflect other filters.
+  const beforeType = useMemo(() => {
+    const f = { ...filters, q, types: [] as DiscType[] }
+    return indexed.filter((x) => matchesFilters(x.d, f, ctx, x.text)).map((x) => x.d)
+  }, [indexed, filters, q, ctx])
+  const typeCounts = useMemo(() => countByType(beforeType), [beforeType])
+  const rows = useMemo(() => {
+    const typed = filters.types.length ? beforeType.filter((d) => d.type && filters.types.includes(d.type)) : beforeType
+    return sortDiscs(typed, sort)
+  }, [beforeType, filters.types, sort])
+
+  const inHut = useMemo(() => (data ?? []).filter((d) => d.status === 'owned' || d.status === 'listed'), [data])
+  const moldCount = useMemo(() => new Set(inHut.map((d) => d.mold?.toLowerCase())).size, [inHut])
+  const nActive = activeFilterCount(filters)
+  const views = (savedViews.data ?? []).filter((v) => v.scope === 'collection')
+
+  const setType = (t: DiscType | 'all') =>
+    setCollectionState({ filters: { ...filters, types: t === 'all' ? [] : filters.types.length === 1 && filters.types[0] === t ? [] : [t] }, activeViewId: null })
+
+  return (
+    <div>
+      <header className="page-header">
+        <div>
+          <h1>Collection</h1>
+          <p>{isLoading ? 'Counting discs...' : `${inHut.length} discs in the hut · ${moldCount} molds`}</p>
+        </div>
+        {canWrite && (
+          <Link to="/collection/new" className="btn btn-primary" aria-label="Add a disc">
+            <Icon name="plus" size={20} />
+            <span className="hide-sm">Add disc</span>
+          </Link>
+        )}
+      </header>
+
+      {error && <p className="error">Couldn't load discs: {String(error.message)}</p>}
+
+      {!isLoading && (data ?? []).length === 0 ? (
+        <EmptyState
+          icon="disc"
+          title="No discs yet"
+          action={
+            canWrite ? (
+              <Link className="btn btn-primary" to="/collection/new">
+                Add the first disc
+              </Link>
+            ) : undefined
+          }
+        >
+          The shelves are bare and the chains are lonely.
+        </EmptyState>
+      ) : (
+        <>
+          <div className="toolbar">
+            <label className="search">
+              <span className="visually-hidden">Search discs</span>
+              <Icon name="search" size={18} />
+              <input
+                className="input"
+                type="search"
+                placeholder="Search mold, brand, plastic, color..."
+                value={filters.q}
+                onChange={(e) => setCollectionState({ filters: { ...filters, q: e.target.value } })}
+                autoComplete="off"
+                enterKeyHint="search"
+              />
+            </label>
+            <button type="button" className="btn icon-btn" onClick={() => setSheetOpen(true)} aria-label={`Filters${nActive ? `, ${nActive} active` : ''}`}>
+              <Icon name="filter" size={20} />
+              {nActive > 0 && <span className="badge">{nActive}</span>}
+            </button>
+            <div className="segmented" role="group" aria-label="View">
+              {(['grid', 'list'] as ViewMode[]).map((m) => (
+                <button key={m} type="button" aria-pressed={view === m} aria-label={m === 'grid' ? 'Grid view' : 'List view'} onClick={() => setCollectionState({ view: m })}>
+                  <Icon name={m === 'grid' ? 'grid' : 'list'} size={18} />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="chip-row scroll" role="group" aria-label="Disc type">
+            <button type="button" className="filter-chip" aria-pressed={filters.types.length === 0} onClick={() => setType('all')}>
+              All <span className="count">{typeCounts.all}</span>
+            </button>
+            {DISC_TYPES.filter((t) => t !== 'other' || typeCounts.other > 0).map((t) => (
+              <button key={t} type="button" className="filter-chip" aria-pressed={filters.types.includes(t)} onClick={() => setType(t)}>
+                {TYPE_LABEL[t]} <span className="count">{typeCounts[t]}</span>
+              </button>
+            ))}
+          </div>
+
+          {views.length > 0 && (
+            <div className="chip-row scroll" role="group" aria-label="Saved views">
+              {views.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  className="filter-chip view-chip"
+                  aria-pressed={activeViewId === v.id}
+                  onClick={() => {
+                    if (activeViewId === v.id) {
+                      setCollectionState({ filters: normalizeFilters({ q: filters.q }), activeViewId: null })
+                      return
+                    }
+                    const saved = v.filters as { filters?: unknown; sort?: DiscSort; view?: ViewMode }
+                    setCollectionState({ filters: normalizeFilters(saved.filters), sort: saved.sort ?? sort, view: saved.view ?? view, activeViewId: v.id })
+                  }}
+                >
+                  <Icon name="stack" size={14} /> {v.name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="list-meta">
+            <span className="muted" aria-live="polite">
+              {rows.length} {rows.length === 1 ? 'disc' : 'discs'}
+              {nActive > 0 && (
+                <button type="button" className="link-btn" onClick={() => setCollectionState({ filters: normalizeFilters({ q: filters.q, types: filters.types }), activeViewId: null })}>
+                  Clear filters
+                </button>
+              )}
+            </span>
+            <label className="sort">
+              <span className="visually-hidden">Sort by</span>
+              <select
+                className="select select-sm"
+                value={sort.key}
+                onChange={(e) => setCollectionState({ sort: { ...sort, key: e.target.value as SortKey } })}
+              >
+                {Object.entries(SORT_LABELS).map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn icon-btn sm"
+                aria-label={sort.dir === 'asc' ? 'Ascending, tap for descending' : 'Descending, tap for ascending'}
+                onClick={() => setCollectionState({ sort: { ...sort, dir: sort.dir === 'asc' ? 'desc' : 'asc' } })}
+              >
+                {sort.dir === 'asc' ? '↑' : '↓'}
+              </button>
+            </label>
+          </div>
+
+          {rows.length === 0 ? (
+            <EmptyState icon="search" title="Nothing matches">
+              No disc fits all of that. Loosen a filter or two.
+            </EmptyState>
+          ) : view === 'grid' ? (
+            <DiscGrid rows={rows} baggedIds={baggedIds} />
+          ) : (
+            <DiscList rows={rows} baggedIds={baggedIds} />
+          )}
+        </>
+      )}
+
+      <FilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)} filters={filters} sort={sort} view={view} facets={facets} />
+    </div>
+  )
+}
