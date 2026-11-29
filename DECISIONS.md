@@ -234,3 +234,57 @@ storage, shipped) when it creates one.
 - Overlap groups can chain (A near B, B near C) into one larger group, which
   may list more discs than truly fly alike.
 - The chart is a flat map, not flight-path curves. Curves can come later.
+
+## Phase 3a: Money engine (2026-11-29)
+
+All money math is in `src/domain/money/` as pure functions on integer cents.
+The engine (`ledger.ts`) replays transactions in date order and produces
+realized entries; the dashboard (`kpis.ts`) only adds entries up.
+
+**D43. Allocation is largest remainder.** Every split (lot prices, shipping,
+tax, fees) floors each exact share and hands leftover cents to the biggest
+fractions, ties to the earlier disc. Shares always add up to the total
+(tested on 5,000 random splits). All-zero weights split equally.
+
+**D44. Cost basis per disc** = its price share + its share of the purchase's
+shipping, tax, fees and other costs (split by price share). The basis is set
+each time the disc is acquired, so a disc sold and bought back gets its new
+cost. Re-acquiring also closes the door on returning an older sale.
+
+**D45. Net proceeds** = price + shipping collected - fees - shipping paid -
+other costs, each split across the discs in the sale by price share. Sales tax
+on a sale is ignored: marketplaces collect and pay it.
+
+**D46. Unknown cost is never free.** A sale of a disc with no recorded
+purchase gets profit "unknown". It counts toward revenue and discs sold but is
+left out of profit, cost of goods, margin and ROI, and is reported as its own
+number ("N sales with unknown cost").
+
+**D47. Trades** are a sale of each outgoing disc at its fair value and a
+purchase of each incoming disc at its fair value. Shipping, fees and other
+costs on a trade count against the outgoing side. Cash in a trade is recorded
+as a separate sale or purchase (validation rejects an amount on a trade).
+
+**D48. Refunds are dated when they happen.** The original month keeps its
+sale; the refund month shows the reversal. A return reverses revenue and cost
+for the returned discs (they go back in stock at their old cost) and records
+what was really lost or kept: refund beyond the sale price, fees credited back
+(new column `fees_refunded_cents`, migration 0005), return shipping, other
+costs. A refund with no discs attached is a partial refund (buyer keeps the
+disc) and is a cost against that sale. A refund of a purchase sends the disc
+back to the seller.
+
+**D49. Keepers** count only when sold: realized, flagged "from personal
+collection", and left out of average days to sell. Inventory at cost covers
+unsold flips only. Estimated value is a separate, labeled number.
+
+**D50. Margin = profit / revenue, ROI = profit / cost of goods**, both over
+known-cost entries only. Sell-through = flips sold in the period / (sold +
+flips still in stock).
+
+**Proof.** A hand-calculated 15-transaction fixture (lot, multi-disc sale,
+trade, return with fee credit, keeper sale, unknown-cost sale, partial refund)
+matches every total, month and platform to the cent. A property test runs 300
+random histories and checks the accounting identity: cash = realized profit +
+unknown-cost proceeds - cost of stock still held. That test found one bug
+(returning an old sale after the disc was re-acquired), now fixed and covered.

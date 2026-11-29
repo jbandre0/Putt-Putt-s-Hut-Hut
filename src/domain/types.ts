@@ -139,6 +139,8 @@ export interface Transaction extends BaseRow {
   shipping_collected_cents: Cents
   tax_cents: Cents
   other_costs_cents: Cents
+  /** Refunds only: selling fees the platform credited back. */
+  fees_refunded_cents: Cents
   platform_id: Uuid | null
   counterparty: string | null
   notes: string | null

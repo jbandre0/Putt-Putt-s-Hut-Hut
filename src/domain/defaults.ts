@@ -28,7 +28,7 @@ const DEFAULTS: { [T in TableName]: DefaultsFor<T> } = {
   bag_slots: { bag_id: '', disc_id: '', position: 0 },
   transactions: {
     occurred_on: '', type: 'buy', amount_cents: 0, fees_cents: 0, shipping_paid_cents: 0,
-    shipping_collected_cents: 0, tax_cents: 0, other_costs_cents: 0, platform_id: null,
+    shipping_collected_cents: 0, tax_cents: 0, other_costs_cents: 0, fees_refunded_cents: 0, platform_id: null,
     counterparty: null, notes: null, reverses_transaction_id: null, created_by: null,
   },
   transaction_discs: { transaction_id: '', disc_id: '', direction: 'in', allocated_cents: 0 },
