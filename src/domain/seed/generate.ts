@@ -2,7 +2,8 @@
 // every generated disc is tagged SEED_TAG so it can be removed in one go.
 import { draft } from '../defaults'
 import type { Condition, Draft, LocationKind, SourceType } from '../types'
-import { SEED_COLORS, SEED_MOLDS, SEED_PLASTICS } from './molds'
+import { CATALOG } from '../catalog/molds'
+import { SEED_COLORS, SEED_PLASTICS } from './molds'
 
 export const SEED_TAG = 'test-data'
 
@@ -56,7 +57,7 @@ export function generateSeed(count = 500, seed = 42): SeedData {
   const span = Date.UTC(2026, 10, 1) - start
 
   for (let i = 0; i < count; i++) {
-    const m = pick(r, SEED_MOLDS)
+    const m = pick(r, CATALOG)
     const [colorName, hex] = pick(r, SEED_COLORS)
     const intent = r() < 0.6 ? 'keeper' : 'flip'
     const status =
