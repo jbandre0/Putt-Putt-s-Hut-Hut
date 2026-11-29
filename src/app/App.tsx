@@ -1,0 +1,91 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { createHashRouter, RouterProvider } from 'react-router'
+import { DataProvider, useData } from '../data/DataProvider'
+import { Collection } from '../pages/Collection'
+import { DiscDetail } from '../pages/DiscDetail'
+import { Home } from '../pages/Home'
+import { Bags, Business, More, NotFound, Wishlist } from '../pages/Placeholders'
+import { Settings } from '../pages/Settings'
+import { SignIn } from '../pages/SignIn'
+import { Layout } from './Layout'
+import { watchSystemTheme } from './theme'
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+      refetchOnWindowFocus: true,
+    },
+  },
+})
+
+// HashRouter keeps deep links working on GitHub Pages (no server rewrites).
+const router = createHashRouter([
+  {
+    path: '/',
+    element: <Layout />,
+    children: [
+      { index: true, element: <Home /> },
+      { path: 'collection', element: <Collection /> },
+      { path: 'collection/:id', element: <DiscDetail /> },
+      { path: 'bags', element: <Bags /> },
+      { path: 'business', element: <Business /> },
+      { path: 'wishlist', element: <Wishlist /> },
+      { path: 'settings', element: <Settings /> },
+      { path: 'more', element: <More /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+])
+
+function Gate() {
+  const { state, signOut } = useData()
+  switch (state.status) {
+    case 'loading':
+      return <div className="spinner-screen pulse">Opening the hut...</div>
+    case 'signed-out':
+      return <SignIn />
+    case 'error':
+      return (
+        <div className="auth-screen">
+          <div className="auth-card">
+            <h1>Something went sideways</h1>
+            <p className="error">{state.message}</p>
+            <button className="btn" onClick={() => location.reload()}>
+              Try again
+            </button>
+          </div>
+        </div>
+      )
+    case 'no-household':
+      return (
+        <div className="auth-screen">
+          <div className="auth-card">
+            <h1>Almost there</h1>
+            <p className="muted">
+              You're signed in as {state.email}, but this account isn't part of the household yet. Ask the owner to add
+              you.
+            </p>
+            <button className="btn" onClick={() => signOut()}>
+              Sign out
+            </button>
+          </div>
+        </div>
+      )
+    case 'ready':
+      return <RouterProvider router={router} />
+  }
+}
+
+export function App() {
+  useEffect(() => watchSystemTheme(), [])
+  return (
+    <QueryClientProvider client={queryClient}>
+      <DataProvider>
+        <Gate />
+      </DataProvider>
+    </QueryClientProvider>
+  )
+}

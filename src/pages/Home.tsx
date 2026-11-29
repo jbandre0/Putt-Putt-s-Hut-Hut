@@ -1,0 +1,72 @@
+import { Link } from 'react-router'
+import { APP } from '../config'
+import { useRows } from '../data/hooks'
+import { inCollection } from '../domain/discs'
+import { BrandBadge } from '../ui/Brand'
+import { EmptyState } from '../ui/EmptyState'
+import { Icon, type IconName } from '../ui/Icon'
+
+function Kpi({ icon, value, label }: { icon: IconName; value: string | number; label: string }) {
+  return (
+    <div className="card kpi">
+      <Icon name={icon} />
+      <span className="kpi-value">{value}</span>
+      <span className="kpi-label">{label}</span>
+    </div>
+  )
+}
+
+export function Home() {
+  const discs = useRows('discs')
+  const bags = useRows('bags')
+  const owned = (discs.data ?? []).filter(inCollection)
+  const keepers = owned.filter((d) => d.intent === 'keeper').length
+  const flips = owned.filter((d) => d.intent === 'flip').length
+  const listed = owned.filter((d) => d.status === 'listed').length
+
+  return (
+    <div className="stack">
+      <section className="hero" aria-label={APP.name}>
+        <BrandBadge size={84} />
+        <div>
+          <div className="wordmark">
+            Putt Putt's
+            <br />
+            Hut Hut
+          </div>
+          <p>{APP.tagline}</p>
+        </div>
+      </section>
+
+      <section className="kpis" aria-label="At a glance">
+        <Kpi icon="disc" value={discs.isLoading ? '...' : owned.length} label="Discs in the hut" />
+        <Kpi icon="heart" value={discs.isLoading ? '...' : keepers} label="Keepers" />
+        <Kpi icon="tag" value={discs.isLoading ? '...' : flips} label="Flips" />
+        <Kpi icon="bag" value={bags.isLoading ? '...' : (bags.data?.length ?? 0)} label="Bags" />
+      </section>
+
+      {!discs.isLoading && owned.length === 0 && (
+        <EmptyState
+          icon="disc"
+          title="The hut is empty. Suspiciously empty."
+          action={
+            <Link className="btn btn-primary" to="/collection">
+              Go to the collection
+            </Link>
+          }
+        >
+          Every legendary stash starts with one disc. Fast add and spreadsheet import are coming next.
+        </EmptyState>
+      )}
+
+      {listed > 0 && (
+        <div className="card row">
+          <Icon name="dollar" />
+          <span>
+            <strong>{listed}</strong> {listed === 1 ? 'disc is' : 'discs are'} listed for sale right now.
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
