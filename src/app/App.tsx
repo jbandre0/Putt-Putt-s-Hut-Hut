@@ -13,7 +13,15 @@ import { BatchPhotos } from '../pages/disc/BatchPhotos'
 import { Import } from '../pages/disc/Import'
 import { ToastProvider } from '../ui/Toast'
 import { Home } from '../pages/Home'
-import { Business, More, NotFound, Wishlist } from '../pages/Placeholders'
+import { More, NotFound, Wishlist } from '../pages/Placeholders'
+import { Business } from '../pages/business/Business'
+import { BuyFlow } from '../pages/business/BuyFlow'
+import { SellFlow } from '../pages/business/SellFlow'
+import { ListFlow } from '../pages/business/ListFlow'
+import { TradeFlow } from '../pages/business/TradeFlow'
+import { ReturnFlow } from '../pages/business/ReturnFlow'
+import { Ledger } from '../pages/business/Ledger'
+import { TxDetail } from '../pages/business/TxDetail'
 import { Bags } from '../pages/bags/Bags'
 import { BagDetail } from '../pages/bags/BagDetail'
 import { AuditHome, AuditRun } from '../pages/audit/Audit'
@@ -53,6 +61,13 @@ const router = createHashRouter([
       { path: 'audit/:id', element: <AuditRun /> },
       { path: 'locations/:id', element: <LocationView /> },
       { path: 'business', element: <Business /> },
+      { path: 'business/buy', element: <BuyFlow /> },
+      { path: 'business/sell', element: <SellFlow /> },
+      { path: 'business/list/:id', element: <ListFlow /> },
+      { path: 'business/trade', element: <TradeFlow /> },
+      { path: 'business/ledger', element: <Ledger /> },
+      { path: 'business/tx/:id', element: <TxDetail /> },
+      { path: 'business/tx/:id/refund', element: <ReturnFlow /> },
       { path: 'wishlist', element: <Wishlist /> },
       { path: 'settings', element: <Settings /> },
       { path: 'settings/locations', element: <Locations /> },

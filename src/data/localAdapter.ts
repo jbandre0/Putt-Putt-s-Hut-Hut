@@ -17,6 +17,7 @@ import {
   EXPORT_SCHEMA_VERSION,
   type DataAdapter,
   type ExportBundle,
+  type HistoryEntry,
   type ImportOptions,
   type ImportReport,
   type PhotoStore,
@@ -182,6 +183,10 @@ export class LocalAdapter implements DataAdapter {
 
   async listMembers(): Promise<HouseholdMember[]> {
     return [{ household_id: this.householdId, user_id: 'local', role: 'owner', display_name: 'This device' }]
+  }
+
+  async history(): Promise<HistoryEntry[]> {
+    return []
   }
 
   async exportAll(): Promise<ExportBundle> {

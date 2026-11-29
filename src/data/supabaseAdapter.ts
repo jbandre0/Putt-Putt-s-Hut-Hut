@@ -16,6 +16,7 @@ import {
   EXPORT_SCHEMA_VERSION,
   type DataAdapter,
   type ExportBundle,
+  type HistoryEntry,
   type ImportOptions,
   type ImportReport,
   type PhotoStore,
@@ -163,6 +164,19 @@ export class SupabaseAdapter implements DataAdapter {
       .eq('household_id', this.householdId)
     fail(error, 'Loading members failed')
     return (data ?? []) as HouseholdMember[]
+  }
+
+  async history(table: TableName, id: Uuid): Promise<HistoryEntry[]> {
+    const { data, error } = await this.sb
+      .from('audit_log')
+      .select('at, action, actor, before, after')
+      .eq('household_id', this.householdId)
+      .eq('table_name', table)
+      .eq('row_id', id)
+      .order('at', { ascending: false })
+      .limit(50)
+    fail(error, 'Loading history failed')
+    return (data ?? []) as HistoryEntry[]
   }
 
   async exportAll(): Promise<ExportBundle> {

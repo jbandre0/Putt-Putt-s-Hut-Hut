@@ -33,6 +33,7 @@ export function parseDollars(input: string): number | null {
 /** Cents to the plain text shown in an input: 1250 -> "12.50", null -> "". */
 export function centsToInput(cents: number | null | undefined): string {
   if (cents == null) return ''
+  if (cents < 0) return `-${centsToInput(-cents)}`
   const whole = Math.trunc(cents / 100)
   const frac = Math.abs(cents % 100)
   return frac === 0 ? String(whole) : `${whole}.${String(frac).padStart(2, '0')}`

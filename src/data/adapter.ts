@@ -47,6 +47,14 @@ export interface PhotoStore {
   remove(paths: string[]): Promise<void>
 }
 
+export interface HistoryEntry {
+  at: string
+  action: 'insert' | 'update' | 'soft_delete' | 'restore' | 'delete'
+  actor: Uuid | null
+  before: Record<string, unknown> | null
+  after: Record<string, unknown> | null
+}
+
 export interface Session {
   userId: Uuid
   email: string | null
@@ -77,6 +85,9 @@ export interface DataAdapter {
   getSettings(): Promise<HouseholdSettings>
   updateSettings(patch: Partial<Omit<HouseholdSettings, 'household_id'>>): Promise<HouseholdSettings>
   listMembers(): Promise<HouseholdMember[]>
+
+  /** Change history for one row, newest first. Empty in on-device mode. */
+  history(table: TableName, id: Uuid): Promise<HistoryEntry[]>
 
   exportAll(): Promise<ExportBundle>
   importAll(bundle: ExportBundle, opts: ImportOptions): Promise<ImportReport>

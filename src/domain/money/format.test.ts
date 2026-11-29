@@ -41,5 +41,7 @@ describe('formatting', () => {
       expect(parseDollars(centsToInput(c))).toBe(c)
     }
     expect(centsToInput(null)).toBe('')
+    expect(centsToInput(-25)).toBe('-0.25')
+    expect(centsToInput(-4925)).toBe('-49.25')
   })
 })

@@ -4,19 +4,6 @@ import { Link } from 'react-router'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
 
-export function Business() {
-  return (
-    <div>
-      <header className="page-header">
-        <h1>Business</h1>
-      </header>
-      <EmptyState icon="chart" title="The register is quiet">
-        Nothing bought or sold yet. Buys, sales, profit and The Rundown land in Phase 3.
-      </EmptyState>
-    </div>
-  )
-}
-
 export function Wishlist() {
   return (
     <div>
