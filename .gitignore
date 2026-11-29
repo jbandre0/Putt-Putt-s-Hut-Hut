@@ -1,0 +1,23 @@
+# dependencies and build output
+node_modules
+dist
+*.tsbuildinfo
+
+# environment: never commit real keys
+.env
+.env.*
+!.env.example
+
+# private material: real names, mockups, personal notes, real data
+UI/
+private/
+CLAUDE.local.md
+*.local.md
+backups/
+*.export.json
+
+# OS and editor
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea

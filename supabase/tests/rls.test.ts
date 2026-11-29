@@ -1,0 +1,268 @@
+/**
+ * Row Level Security tests.
+ *
+ * Runs the real migrations against an embedded Postgres (PGlite) with small
+ * Supabase stand-ins, then acts as different users:
+ *   owner    (household A, owner)
+ *   partner  (household A, editor)
+ *   viewer   (household A, viewer)
+ *   outsider (household B, owner)
+ *
+ * These tests prove the policy logic. supabase/tests/rls_check.sql repeats
+ * the key checks against the real Supabase project.
+ */
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+const root = join(import.meta.dirname, '..')
+
+const U = {
+  owner: '11111111-1111-4111-8111-111111111111',
+  partner: '22222222-2222-4222-8222-222222222222',
+  viewer: '33333333-3333-4333-8333-333333333333',
+  outsider: '44444444-4444-4444-8444-444444444444',
+}
+const H_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+const H_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+const DISC_A = 'dddddddd-0000-4000-8000-00000000000a'
+const DISC_B = 'dddddddd-0000-4000-8000-00000000000b'
+
+let db: PGlite
+
+async function as<T>(user: keyof typeof U | 'anon', fn: () => Promise<T>): Promise<T> {
+  if (user === 'anon') {
+    await db.exec(`set role anon; select set_config('request.jwt.claims', '', false);`)
+  } else {
+    await db.exec(
+      `set role authenticated; select set_config('request.jwt.claims', '{"sub":"${U[user]}","role":"authenticated"}', false);`,
+    )
+  }
+  try {
+    return await fn()
+  } finally {
+    await db.exec(`reset role; select set_config('request.jwt.claims', '', false);`)
+  }
+}
+
+async function count(sql: string): Promise<number> {
+  const r = await db.query<{ n: number }>(`select count(*)::int as n from (${sql}) q`)
+  return r.rows[0]!.n
+}
+
+const appTables = [
+  'households', 'household_members', 'household_settings', 'locations', 'platforms',
+  'discs', 'disc_condition_log', 'bags', 'bag_slots', 'transactions', 'transaction_discs',
+  'wishlist_items', 'inventory_audits', 'inventory_audit_items', 'saved_views', 'audit_log',
+]
+
+beforeAll(async () => {
+  db = new PGlite({ extensions: { pgcrypto } })
+  await db.exec(readFileSync(join(root, 'tests/supabase-stubs.sql'), 'utf8'))
+  const migrations = readdirSync(join(root, 'migrations')).filter((f) => f.endsWith('.sql')).sort()
+  for (const f of migrations) {
+    await db.exec(readFileSync(join(root, 'migrations', f), 'utf8'))
+  }
+
+  // Seed as superuser (like running bootstrap.sql in the SQL editor)
+  await db.exec(`
+    insert into auth.users (id, email) values
+      ('${U.owner}', 'owner@example.test'), ('${U.partner}', 'partner@example.test'),
+      ('${U.viewer}', 'viewer@example.test'), ('${U.outsider}', 'outsider@example.test');
+    insert into households (id, name) values ('${H_A}', 'Household A'), ('${H_B}', 'Household B');
+    insert into household_members (household_id, user_id, role) values
+      ('${H_A}', '${U.owner}', 'owner'), ('${H_A}', '${U.partner}', 'editor'),
+      ('${H_A}', '${U.viewer}', 'viewer'), ('${H_B}', '${U.outsider}', 'owner');
+    insert into household_settings (household_id) values ('${H_A}'), ('${H_B}');
+    insert into discs (id, household_id, manufacturer, mold) values
+      ('${DISC_A}', '${H_A}', 'Innova', 'Destroyer'), ('${DISC_B}', '${H_B}', 'Discraft', 'Zone');
+    insert into mold_catalog (manufacturer, mold, type, speed, glide, turn, fade)
+      values ('Innova', 'Aviar', 'putter', 2, 3, 0, 1);
+    insert into storage.objects (bucket_id, name) values
+      ('disc-photos', '${H_A}/${DISC_A}/a.webp'), ('disc-photos', '${H_B}/${DISC_B}/b.webp');
+  `)
+})
+
+describe('isolation between households', () => {
+  it('outsider sees none of household A in any table', async () => {
+    await as('outsider', async () => {
+      for (const t of appTables) {
+        const col = t === 'households' ? 'id' : 'household_id'
+        expect(await count(`select 1 from ${t} where ${col} = '${H_A}'`), t).toBe(0)
+      }
+    })
+  })
+
+  it('members see their own household only', async () => {
+    await as('owner', async () => {
+      expect(await count('select 1 from discs')).toBe(1)
+      expect(await count(`select 1 from discs where id = '${DISC_B}'`)).toBe(0)
+      expect(await count('select 1 from households')).toBe(1)
+    })
+  })
+
+  it('outsider cannot insert into household A', async () => {
+    await as('outsider', async () => {
+      await expect(
+        db.query(`insert into discs (household_id, mold) values ('${H_A}', 'Sneaky')`),
+      ).rejects.toThrow(/row-level security/)
+    })
+  })
+
+  it('outsider cannot update household A rows (0 rows affected)', async () => {
+    await as('outsider', async () => {
+      const r = await db.query(`update discs set mold = 'Hacked' where id = '${DISC_A}'`)
+      expect(r.affectedRows).toBe(0)
+    })
+    const check = await db.query<{ mold: string }>(`select mold from discs where id = '${DISC_A}'`)
+    expect(check.rows[0]!.mold).toBe('Destroyer')
+  })
+
+  it('cannot link a row to another household disc (composite FK)', async () => {
+    await as('outsider', async () => {
+      await db.query(`insert into bags (id, household_id, name) values ('cccccccc-0000-4000-8000-00000000000b', '${H_B}', 'B bag')`)
+      await expect(
+        db.query(
+          `insert into bag_slots (household_id, bag_id, disc_id) values ('${H_B}', 'cccccccc-0000-4000-8000-00000000000b', '${DISC_A}')`,
+        ),
+      ).rejects.toThrow(/foreign key/)
+    })
+  })
+
+  it('anon sees and writes nothing', async () => {
+    await as('anon', async () => {
+      await expect(db.query('select * from discs')).rejects.toThrow(/permission denied/)
+      await expect(db.query(`insert into discs (household_id) values ('${H_A}')`)).rejects.toThrow(/permission denied/)
+    })
+  })
+})
+
+describe('roles inside a household', () => {
+  it('editor can insert and update', async () => {
+    await as('partner', async () => {
+      await db.query(`insert into discs (household_id, mold) values ('${H_A}', 'Buzzz')`)
+      const r = await db.query(`update discs set notes = 'nice' where mold = 'Buzzz'`)
+      expect(r.affectedRows).toBe(1)
+    })
+  })
+
+  it('viewer can read but not write', async () => {
+    await as('viewer', async () => {
+      expect(await count('select 1 from discs')).toBeGreaterThan(0)
+      await expect(
+        db.query(`insert into discs (household_id, mold) values ('${H_A}', 'Nope')`),
+      ).rejects.toThrow(/row-level security/)
+      const r = await db.query(`update discs set notes = 'x' where id = '${DISC_A}'`)
+      expect(r.affectedRows).toBe(0)
+    })
+  })
+
+  it('nobody can hard delete app rows through the API', async () => {
+    await as('owner', async () => {
+      const r = await db.query(`delete from discs where id = '${DISC_A}'`)
+      expect(r.affectedRows).toBe(0)
+    })
+    expect(await count(`select 1 from discs where id = '${DISC_A}'`)).toBe(1)
+  })
+
+  it('soft delete works and is logged', async () => {
+    await as('owner', async () => {
+      await db.query(`update discs set deleted_at = now() where mold = 'Buzzz'`)
+      expect(await count(`select 1 from audit_log where table_name = 'discs' and action = 'soft_delete'`)).toBe(1)
+    })
+  })
+
+  it('only owners manage members, and the last owner cannot be demoted', async () => {
+    await as('partner', async () => {
+      const r = await db.query(`update household_members set role = 'owner' where user_id = '${U.partner}'`)
+      expect(r.affectedRows).toBe(0)
+    })
+    await as('owner', async () => {
+      await expect(
+        db.query(`update household_members set role = 'editor' where user_id = '${U.owner}'`),
+      ).rejects.toThrow(/at least one owner/)
+    })
+  })
+})
+
+describe('triggers', () => {
+  it('bumps version and updated_at on update', async () => {
+    const before = await db.query<{ version: number }>(`select version from discs where id = '${DISC_A}'`)
+    await as('owner', () => db.query(`update discs set color = 'Purple' where id = '${DISC_A}'`))
+    const after = await db.query<{ version: number }>(`select version from discs where id = '${DISC_A}'`)
+    expect(after.rows[0]!.version).toBe(before.rows[0]!.version + 1)
+  })
+
+  it('household_id is immutable', async () => {
+    await expect(db.query(`update discs set household_id = '${H_B}' where id = '${DISC_A}'`)).rejects.toThrow(
+      /cannot be changed/,
+    )
+  })
+
+  it('audit log is readable by members and not writable by anyone', async () => {
+    await as('owner', async () => {
+      expect(await count('select 1 from audit_log')).toBeGreaterThan(0)
+      await expect(
+        db.query(`insert into audit_log (household_id, table_name, action) values ('${H_A}', 'x', 'insert')`),
+      ).rejects.toThrow(/row-level security/)
+      const r = await db.query(`delete from audit_log`)
+      expect(r.affectedRows).toBe(0)
+    })
+  })
+})
+
+describe('mold catalog', () => {
+  it('global rows readable by everyone signed in, never writable', async () => {
+    await as('outsider', async () => {
+      expect(await count('select 1 from mold_catalog where household_id is null')).toBe(1)
+      const r = await db.query(`update mold_catalog set speed = 9 where household_id is null`)
+      expect(r.affectedRows).toBe(0)
+      await expect(
+        db.query(`insert into mold_catalog (manufacturer, mold, type) values ('X', 'Y', 'putter')`),
+      ).rejects.toThrow(/row-level security/)
+    })
+  })
+
+  it('custom molds stay inside their household', async () => {
+    await as('owner', () =>
+      db.query(`insert into mold_catalog (household_id, manufacturer, mold, type) values ('${H_A}', 'Custom', 'One', 'midrange')`),
+    )
+    await as('outsider', async () => {
+      expect(await count(`select 1 from mold_catalog where mold = 'One'`)).toBe(0)
+    })
+  })
+})
+
+describe('photo storage', () => {
+  it('members see only their household folder', async () => {
+    await as('owner', async () => {
+      expect(await count(`select 1 from storage.objects`)).toBe(1)
+    })
+    await as('outsider', async () => {
+      expect(await count(`select 1 from storage.objects where name like '${H_A}/%'`)).toBe(0)
+    })
+  })
+
+  it('outsider cannot upload into another household folder', async () => {
+    await as('outsider', async () => {
+      await expect(
+        db.query(`insert into storage.objects (bucket_id, name) values ('disc-photos', '${H_A}/x/evil.webp')`),
+      ).rejects.toThrow(/row-level security/)
+    })
+  })
+
+  it('viewer cannot upload, garbage paths are rejected', async () => {
+    await as('viewer', async () => {
+      await expect(
+        db.query(`insert into storage.objects (bucket_id, name) values ('disc-photos', '${H_A}/x/v.webp')`),
+      ).rejects.toThrow(/row-level security/)
+    })
+    await as('owner', async () => {
+      await expect(
+        db.query(`insert into storage.objects (bucket_id, name) values ('disc-photos', 'not-a-uuid/x.webp')`),
+      ).rejects.toThrow(/row-level security/)
+    })
+  })
+})
