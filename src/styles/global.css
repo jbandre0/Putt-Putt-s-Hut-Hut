@@ -1818,3 +1818,304 @@ textarea {
   border-color: transparent;
   color: #fff;
 }
+
+/* ===================================================== Phase 3b additions */
+
+:root,
+:root[data-theme='dark'] {
+  /* Chart gain/loss, validated with the dataviz palette checks on the dark surface */
+  --chart-gain: #b8860b;
+  --chart-loss: #4f86e8;
+  --chart-grid: #2f2b26;
+  --chart-zero: #5a5349;
+}
+
+:root[data-theme='light'] {
+  --chart-gain: #b8860b;
+  --chart-loss: #4f74b8;
+  --chart-grid: #ece6d8;
+  --chart-zero: #b9b09d;
+}
+
+.pos {
+  color: var(--positive);
+}
+
+.neg {
+  color: var(--negative);
+}
+
+.money-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.money-input > span {
+  position: absolute;
+  left: 14px;
+  color: var(--text-faint);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.money-input .input {
+  padding-left: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.money-input.sm {
+  width: 120px;
+  flex: none;
+}
+
+.alloc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.alloc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.alloc-row:last-child {
+  border-bottom: 0;
+}
+
+.money-preview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.money-preview > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.money-preview strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.quick-actions .btn {
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 4px;
+  font-size: 0.85rem;
+  min-height: 60px;
+}
+
+.rundown {
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(214, 169, 59, 0.18), transparent 60%),
+    var(--surface);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.rundown h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: 1.35rem;
+  color: var(--accent-text);
+  margin-bottom: 6px;
+}
+
+.rundown p {
+  font-size: 1.05rem;
+  margin: 2px 0;
+}
+
+.rundown p:first-of-type {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.kpi-value.pos {
+  color: var(--positive);
+}
+
+.kpi-value.neg {
+  color: var(--negative);
+}
+
+.ledger-list {
+  padding: 4px 12px;
+}
+
+.ledger-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.ledger-row:last-child {
+  border-bottom: 0;
+}
+
+.ledger-row.deleted {
+  opacity: 0.55;
+}
+
+.ledger-row.deleted .disc-title {
+  text-decoration: line-through;
+}
+
+.tx-badge {
+  flex: none;
+  min-width: 62px;
+  text-align: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.tx-sell {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.tx-buy {
+  background: rgba(79, 134, 232, 0.14);
+  color: #6f9ff0;
+}
+
+:root[data-theme='light'] .tx-buy {
+  color: #2d5fae;
+}
+
+.tx-refund {
+  background: rgba(236, 106, 94, 0.14);
+  color: var(--negative);
+}
+
+.link-row {
+  width: 100%;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.settings-row.link-row {
+  flex-direction: row;
+  align-items: center;
+}
+
+.new-disc {
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+/* bar charts */
+
+.bar-chart {
+  margin: 8px 0 0;
+}
+
+.bar-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.chart-readout {
+  min-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.bc-zero {
+  stroke: var(--chart-zero);
+  stroke-width: 1;
+}
+
+.bc-tick {
+  fill: var(--text-faint);
+  font-size: 10.5px;
+}
+
+.bc-label {
+  fill: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.bc-value {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-gain {
+  fill: var(--chart-gain);
+}
+
+.bc-loss {
+  fill: var(--chart-loss);
+}
+
+.bc-hit {
+  cursor: pointer;
+  outline: none;
+}
+
+.bc-hit:focus-visible path {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.chart-table summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.chart-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.chart-table th,
+.chart-table td {
+  text-align: left;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+}

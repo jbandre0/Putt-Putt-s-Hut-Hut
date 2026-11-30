@@ -5,6 +5,7 @@ import { APP } from '../config'
 import { useCanWrite, useData, useReady } from '../data/DataProvider'
 import { useInvalidateAll, useMembers, useRows } from '../data/hooks'
 import { generateSeed, SEED_TAG } from '../domain/seed/generate'
+import { loadMoneyFixture, removeMoneyFixture } from '../data/money'
 import { Icon } from '../ui/Icon'
 import { BackupStatus } from './settings/Backup'
 
@@ -151,6 +152,14 @@ function TestingTools() {
           Remove test data
         </button>
       </div>
+      <div className="row" style={{ flexWrap: 'wrap', marginTop: 10 }}>
+        <button className="btn" disabled={busy || !canWrite} onClick={() => run('Loading the money example', async () => { await loadMoneyFixture(adapter); return 'Loaded 15 transactions (Sep to Nov 2026). All time should show profit $19.81' })}>
+          Load money example
+        </button>
+        <button className="btn btn-danger" disabled={busy || !canWrite} onClick={() => run('Removing the money example', async () => `Removed ${await removeMoneyFixture(adapter)} transactions`)}>
+          Remove money example
+        </button>
+      </div>
       {status && (
         <p className="muted" style={{ marginTop: 10 }} aria-live="polite">
           {status}
@@ -219,6 +228,10 @@ export function Settings() {
         <Link to="/settings/molds">
           <Icon name="disc" />
           Molds
+        </Link>
+        <Link to="/settings/business">
+          <Icon name="dollar" />
+          Platforms, fees and the summary card
         </Link>
       </section>
 

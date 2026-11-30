@@ -20,6 +20,7 @@ import { Field } from '../../ui/Form'
 import { Icon } from '../../ui/Icon'
 import { StoredPhoto } from '../../ui/Photo'
 import { Sheet } from '../../ui/Sheet'
+import { DiscMoney } from './DiscMoney'
 import { useToast } from '../../ui/Toast'
 
 function Row({ k, children }: { k: string; children: React.ReactNode }) {
@@ -358,10 +359,7 @@ export function DiscDetail() {
 
       <ConditionLog disc={d} canWrite={canWrite} />
 
-      <section className="card">
-        <h2 style={{ marginBottom: 6 }}>Money</h2>
-        <p className="muted">What you paid, what it sold for, and the profit show up here once the Business section is built.</p>
-      </section>
+      <DiscMoney disc={d} />
 
       {canWrite && (
         <button

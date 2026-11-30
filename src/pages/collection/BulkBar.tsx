@@ -117,7 +117,7 @@ export function BulkBar({
               {STATUS_LABEL[s]}
             </button>
           ))}
-          <p className="hint">Selling with money tracking arrives with the Business section.</p>
+          <p className="hint">To record a sale with money, use Business, Sold (it handles several discs at once).</p>
         </div>
       </Sheet>
 

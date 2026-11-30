@@ -145,7 +145,7 @@ export function Business() {
 
       {(k.unknownCostSales > 0 || k.refundAdjustments !== 0) && (
         <p className="hint">
-          {k.unknownCostSales > 0 && `${k.unknownCostSales} sale${k.unknownCostSales === 1 ? '' : 's'} (${formatCents(k.unknownCostNetProceeds)} kept) had no purchase price recorded and are left out of profit. `}
+          {k.unknownCostSales > 0 && `${k.unknownCostSales} sale${k.unknownCostSales === 1 ? '' : 's'} (${formatCents(k.unknownCostNetProceeds)} kept) had no purchase price recorded, so ${k.unknownCostSales === 1 ? 'it is' : 'they are'} left out of profit. `}
           {k.refundAdjustments !== 0 && `Refunds beyond the sale price: ${formatCents(k.refundAdjustments)}.`}
         </p>
       )}

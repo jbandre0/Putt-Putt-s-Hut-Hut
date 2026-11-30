@@ -288,3 +288,61 @@ matches every total, month and platform to the cent. A property test runs 300
 random histories and checks the accounting identity: cash = realized profit +
 unknown-cost proceeds - cost of stock still held. That test found one bug
 (returning an old sale after the disc was re-acquired), now fixed and covered.
+
+## Phase 3b: Business screens and wishlist (2026-11-30)
+
+**D51. Disc status follows the ledger.** After every money write (sale,
+trade, refund, delete, restore, edit), discs touched by it get their status
+set from the ledger: sold or traded when the ledger says it left, back to
+"In the hut" when a return or deleted sale brings it back. Statuses set by
+hand for other reasons (lost, gifted, listed while owned) are left alone.
+
+**D52. Fee presets prefill only.** Platforms start as eBay, Facebook
+Marketplace and Local cash with no fee set (fees change, so nothing is
+hard-coded). A preset suggests the fee on price plus shipping collected,
+rounded half up; the fee typed on the sale is what is saved.
+
+**D53. The sale screen previews with the real engine.** "You keep" and
+"Profit" run the hypothetical sale through `buildLedger`, so the preview
+can never disagree with the dashboard.
+
+**D54. Editing transactions is limited on purpose.** Date, platform, person
+and notes are always editable; money fields only on single-disc buys and
+sales. Multi-disc transactions are deleted and re-entered (the old one stays
+in history). Delete is a soft delete with undo and a "Show deleted" ledger.
+
+**D55. Writes are ordered, not atomic.** The REST API can't wrap a
+transaction and its disc lines in one database transaction, so writes go new
+discs, transaction, lines, disc changes, status sync. An interruption could
+leave a transaction without lines; the dashboard flags it under "Needs a
+look". A Postgres function could make this atomic later.
+
+**D56. Charts.** Single-series bars, no legend (the title names it). Gains
+are gold `#b8860b`, losses blue (`#4f74b8` light, `#4f86e8` dark); both pass
+the dataviz palette checks in both themes, and direction from the zero line
+carries the same meaning. Tap or hover for values; every chart has a table
+view.
+
+**D57. Wishlist "Found it"** creates the disc as a draft (flight numbers from
+the catalog when the mold is known), records the purchase when a price is
+given, and marks the wish acquired with links to both. Dropped wishes can be
+wanted again.
+
+**D58. The summary card's name lives in household settings** (Settings,
+Business). It defaults to "The Rundown"; bootstrap.sql names it after the
+partner.
+
+**Acceptance.** Settings > Testing tools > Load money example loads the
+15-transaction fixture. The dashboard (All time) showed profit $19.81,
+revenue $217.99, cost of discs $139.94, fees $13.39, shipping net -$16.85,
+margin 10%, ROI 14%, November -$8.65, and eBay -$11.69 / Facebook $22.50 /
+Local $8 / Trades $1, matching the hand math to the cent. A live buy ($10 +
+$2), sale ($25, $3 fee) and return ($2 fee credited) produced cost $12, then
+profit $10, then -$1, as calculated.
+
+## Known issues (Phase 3b)
+
+- See D55: money writes are not atomic.
+- Fee presets start empty; the owner needs to set the real fees once.
+- Purchase returns (sending a bought disc back) are supported by the engine
+  but have no screen yet.

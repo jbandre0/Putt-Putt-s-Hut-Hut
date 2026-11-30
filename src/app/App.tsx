@@ -13,7 +13,9 @@ import { BatchPhotos } from '../pages/disc/BatchPhotos'
 import { Import } from '../pages/disc/Import'
 import { ToastProvider } from '../ui/Toast'
 import { Home } from '../pages/Home'
-import { More, NotFound, Wishlist } from '../pages/Placeholders'
+import { More, NotFound } from '../pages/Placeholders'
+import { Wishlist } from '../pages/Wishlist'
+import { BusinessSettings } from '../pages/settings/BusinessSettings'
 import { Business } from '../pages/business/Business'
 import { BuyFlow } from '../pages/business/BuyFlow'
 import { SellFlow } from '../pages/business/SellFlow'
@@ -73,6 +75,7 @@ const router = createHashRouter([
       { path: 'settings/locations', element: <Locations /> },
       { path: 'settings/backup', element: <Backup /> },
       { path: 'settings/molds', element: <Molds /> },
+      { path: 'settings/business', element: <BusinessSettings /> },
       { path: 'more', element: <More /> },
       { path: '*', element: <NotFound /> },
     ],

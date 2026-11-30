@@ -4,19 +4,6 @@ import { Link } from 'react-router'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon } from '../ui/Icon'
 
-export function Wishlist() {
-  return (
-    <div>
-      <header className="page-header">
-        <h1>Wishlist</h1>
-      </header>
-      <EmptyState icon="heart" title="Wanting nothing? Impossible.">
-        The hunt list arrives with the business tools in Phase 3.
-      </EmptyState>
-    </div>
-  )
-}
-
 export function More() {
   return (
     <div>
