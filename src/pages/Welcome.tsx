@@ -44,7 +44,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
   ]
 
   return (
-    <div className="auth-screen welcome">
+    <main className="auth-screen welcome">
       <div className="auth-card">
         <div className="brand-hero">
           <BrandBadge size={120} />
@@ -82,6 +82,6 @@ export function Welcome({ onDone }: { onDone: () => void }) {
           Just look around
         </button>
       </div>
-    </div>
+    </main>
   )
 }

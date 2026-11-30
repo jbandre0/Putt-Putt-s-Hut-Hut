@@ -3,41 +3,44 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { CACHE_MAX_AGE, persister, shouldPersist } from '../data/offline'
 import { hasSupabase } from '../data/supabaseClient'
 import { UpdatePrompt } from '../ui/UpdatePrompt'
-import { useEffect, useState } from 'react'
+import { lazy, useEffect, useState } from 'react'
 import { Welcome, welcomeSeen } from '../pages/Welcome'
 import { createHashRouter, RouterProvider } from 'react-router'
 import { DataProvider, useData } from '../data/DataProvider'
 import { Collection } from '../pages/collection/Collection'
-import { Stats } from '../pages/collection/Stats'
 import { DiscDetail } from '../pages/disc/DiscDetail'
 import { DiscFormPage } from '../pages/disc/DiscFormPage'
-import { Locations } from '../pages/settings/Locations'
-import { Backup } from '../pages/settings/Backup'
-import { Molds } from '../pages/settings/Molds'
 import { QuickAdd } from '../pages/disc/QuickAdd'
-import { BatchPhotos } from '../pages/disc/BatchPhotos'
-import { Import } from '../pages/disc/Import'
 import { ToastProvider } from '../ui/Toast'
 import { Home } from '../pages/Home'
 import { More, NotFound } from '../pages/Placeholders'
-import { Wishlist } from '../pages/Wishlist'
-import { BusinessSettings } from '../pages/settings/BusinessSettings'
-import { Business } from '../pages/business/Business'
-import { BuyFlow } from '../pages/business/BuyFlow'
-import { SellFlow } from '../pages/business/SellFlow'
-import { ListFlow } from '../pages/business/ListFlow'
-import { TradeFlow } from '../pages/business/TradeFlow'
-import { ReturnFlow } from '../pages/business/ReturnFlow'
-import { Ledger } from '../pages/business/Ledger'
-import { TxDetail } from '../pages/business/TxDetail'
-import { Bags } from '../pages/bags/Bags'
-import { BagDetail } from '../pages/bags/BagDetail'
-import { AuditHome, AuditRun } from '../pages/audit/Audit'
-import { LocationView } from '../pages/audit/LocationView'
 import { Settings } from '../pages/Settings'
 import { SignIn } from '../pages/SignIn'
 import { Layout } from './Layout'
 import { watchSystemTheme } from './theme'
+
+// Screens that load on demand, so the first visit downloads less.
+const Bags = lazy(() => import('../pages/bags/Bags').then((m) => ({ default: m.Bags })))
+const BagDetail = lazy(() => import('../pages/bags/BagDetail').then((m) => ({ default: m.BagDetail })))
+const AuditHome = lazy(() => import('../pages/audit/Audit').then((m) => ({ default: m.AuditHome })))
+const AuditRun = lazy(() => import('../pages/audit/Audit').then((m) => ({ default: m.AuditRun })))
+const LocationView = lazy(() => import('../pages/audit/LocationView').then((m) => ({ default: m.LocationView })))
+const Business = lazy(() => import('../pages/business/Business').then((m) => ({ default: m.Business })))
+const BuyFlow = lazy(() => import('../pages/business/BuyFlow').then((m) => ({ default: m.BuyFlow })))
+const SellFlow = lazy(() => import('../pages/business/SellFlow').then((m) => ({ default: m.SellFlow })))
+const ListFlow = lazy(() => import('../pages/business/ListFlow').then((m) => ({ default: m.ListFlow })))
+const TradeFlow = lazy(() => import('../pages/business/TradeFlow').then((m) => ({ default: m.TradeFlow })))
+const ReturnFlow = lazy(() => import('../pages/business/ReturnFlow').then((m) => ({ default: m.ReturnFlow })))
+const Ledger = lazy(() => import('../pages/business/Ledger').then((m) => ({ default: m.Ledger })))
+const TxDetail = lazy(() => import('../pages/business/TxDetail').then((m) => ({ default: m.TxDetail })))
+const Stats = lazy(() => import('../pages/collection/Stats').then((m) => ({ default: m.Stats })))
+const Import = lazy(() => import('../pages/disc/Import').then((m) => ({ default: m.Import })))
+const BatchPhotos = lazy(() => import('../pages/disc/BatchPhotos').then((m) => ({ default: m.BatchPhotos })))
+const Backup = lazy(() => import('../pages/settings/Backup').then((m) => ({ default: m.Backup })))
+const Molds = lazy(() => import('../pages/settings/Molds').then((m) => ({ default: m.Molds })))
+const BusinessSettings = lazy(() => import('../pages/settings/BusinessSettings').then((m) => ({ default: m.BusinessSettings })))
+const Locations = lazy(() => import('../pages/settings/Locations').then((m) => ({ default: m.Locations })))
+const Wishlist = lazy(() => import('../pages/Wishlist').then((m) => ({ default: m.Wishlist })))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -95,12 +98,12 @@ function Gate() {
   const { state, signOut } = useData()
   switch (state.status) {
     case 'loading':
-      return <div className="spinner-screen pulse">Opening the hut...</div>
+      return <main className="spinner-screen pulse">Opening the hut...</main>
     case 'signed-out':
       return <SignIn />
     case 'error':
       return (
-        <div className="auth-screen">
+        <main className="auth-screen">
           <div className="auth-card">
             <h1>Something went sideways</h1>
             <p className="error">{state.message}</p>
@@ -108,11 +111,11 @@ function Gate() {
               Try again
             </button>
           </div>
-        </div>
+        </main>
       )
     case 'no-household':
       return (
-        <div className="auth-screen">
+        <main className="auth-screen">
           <div className="auth-card">
             <h1>Almost there</h1>
             <p className="muted">
@@ -123,7 +126,7 @@ function Gate() {
               Sign out
             </button>
           </div>
-        </div>
+        </main>
       )
     case 'ready':
       return <Ready userId={state.session.userId} />

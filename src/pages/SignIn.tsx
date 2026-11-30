@@ -11,7 +11,7 @@ export function SignIn() {
   const [busy, setBusy] = useState(false)
 
   return (
-    <div className="auth-screen">
+    <main className="auth-screen">
       <form
         className="auth-card"
         onSubmit={async (e) => {
@@ -69,6 +69,6 @@ export function SignIn() {
           Forgot your password? Ask the household owner to reset it.
         </p>
       </form>
-    </div>
+    </main>
   )
 }

@@ -13,7 +13,7 @@
   --border: #36322c;
   --text: #f3efe6;
   --text-muted: #a9a193;
-  --text-faint: #7d766a;
+  --text-faint: #9a9284; /* 4.7:1 or better on every dark surface */
   --accent: #d6a93b;          /* gold: button fills, highlights */
   --accent-strong: #ecc25a;
   --accent-ink: #1b1508;      /* text on gold */
@@ -37,13 +37,13 @@
   --border: #e0d9c9;
   --text: #1d1b16;
   --text-muted: #625b4e;
-  --text-faint: #8d8576;
+  --text-faint: #6b6457; /* 4.8:1 or better on every light surface */
   --accent: #d1a13a;
   --accent-strong: #b98b25;
   --accent-ink: #1b1508;
-  --accent-text: #85620f;
+  --accent-text: #785a0c;
   --accent-soft: rgba(209, 161, 58, 0.16);
-  --positive: #2b7a4b;
+  --positive: #24704a;
   --positive-soft: rgba(43, 122, 75, 0.12);
   --negative: #b8372b;
   --warning: #a8670c;
@@ -521,6 +521,8 @@ textarea {
 
 .hero .wordmark {
   font-size: clamp(1.7rem, 6vw, 2.6rem);
+  font-weight: 400;
+  margin: 0;
 }
 
 .hero p {
@@ -677,7 +679,7 @@ textarea {
   align-items: center;
   gap: 14px;
   min-height: 56px;
-  padding: 0 4px;
+  padding: 10px 4px;
   color: var(--text);
   text-decoration: none;
   font-weight: 600;
@@ -855,8 +857,7 @@ textarea {
 }
 
 .filter-chip .count {
-  font-weight: 600;
-  opacity: 0.75;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2163,4 +2164,51 @@ textarea {
   .two-lists {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+/* ======================================================= Phase 4 additions */
+
+.offline-banner {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border: 1px dashed var(--warning);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.update-region {
+  z-index: 70;
+  bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 72px);
+}
+
+@media (min-width: 900px) {
+  .update-region {
+    bottom: 88px;
+  }
+}
+
+.toast-action.ghost {
+  background: transparent;
+  color: var(--bg);
+  border: 1px solid currentColor;
+}
+
+.welcome .auth-card {
+  max-width: 440px;
+}
+
+.welcome-note {
+  font-size: 1.05rem;
+  line-height: 1.55;
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.welcome-note p + p {
+  margin-top: 10px;
+}
+
+.welcome h2 {
+  margin-top: 4px;
 }

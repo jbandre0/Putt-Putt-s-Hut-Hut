@@ -5,7 +5,7 @@ import { inCollection } from '../domain/discs'
 import { BrandBadge } from '../ui/Brand'
 import { EmptyState } from '../ui/EmptyState'
 import { Icon, type IconName } from '../ui/Icon'
-import { BackupStatus } from './settings/Backup'
+import { BackupStatus } from '../ui/BackupStatus'
 
 function Kpi({ icon, value, label }: { icon: IconName; value: string | number; label: string }) {
   return (
@@ -35,11 +35,11 @@ export function Home() {
       <section className="hero" aria-label={APP.name}>
         <BrandBadge size={84} />
         <div>
-          <div className="wordmark">
+          <h1 className="wordmark">
             Putt Putt's
             <br />
             Hut Hut
-          </div>
+          </h1>
           <p>{APP.tagline}</p>
         </div>
       </section>

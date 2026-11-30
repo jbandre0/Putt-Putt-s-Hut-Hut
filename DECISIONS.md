@@ -368,3 +368,52 @@ estimates that does not exist yet.
 **D63. Count charts reuse the money charts** with a count format and a single
 gold hue. Keepers vs flips is a two-part bar with a legend (gold and blue,
 the validated pair).
+
+## Phase 4: Resilience and handoff (2026-11-30)
+
+**D64. Keep-alive is the nightly backup.** Supabase documents pausing after
+a week of "low activity" without a precise rule; community reports say real
+queries count. The backup reads every table and writes `last_backup_at`
+nightly, and commits daily so GitHub keeps the schedule alive. Not officially
+guaranteed; Supabase emails a warning first and RUNBOOK covers restoring.
+
+**D65. Backups live in a private repo** built from `ops/backup/`: every table
+as JSON, a bundle the app restores directly, a photo mirror (new files only),
+and `last-run.txt`. The script has no dependencies and was tested against a
+mock Supabase (paging over 1,500 rows, nested photo folders, re-run skips
+existing photos, auth headers, the settings update). The service key exists
+only in that repo's secrets.
+
+**D66. Offline is read only.** The query cache (tables, settings, members) is
+persisted to IndexedDB for 30 days; household membership is remembered so the
+app starts with no signal. Writes are disabled offline with a banner. Queued
+offline editing is post-Christmas. Sign out clears the saved copy.
+
+**D67. Our own service worker.** `vite-plugin-pwa` in injectManifest mode with
+a 15-line worker (`src-sw/sw.ts`), because the generated worker embeds the
+project path in a string and breaks on the apostrophe in this folder's name.
+Updates wait for a "Reload" tap instead of swapping the app mid-edit.
+
+**D68. Welcome note in the database.** Shown once per person per device,
+editable by the owner in Settings, settable in `bootstrap.sql`. Never in the
+repo.
+
+**D69. Speed.** Supabase's library loads only when configured, and 21
+screens load on demand. First load went from 704 KB (214 KB gzipped) to
+568 KB (176 KB). React and the router make up most of what remains; the
+service worker caches it after the first visit.
+
+**D70. Accessibility.** axe-core run on twelve screens in both themes: fixed
+low-contrast faint text (now 4.7:1 or better), light-theme gold and green
+text, missing main landmarks and an h1 on Home, and a chart marked as an
+image while containing buttons. Zero violations remaining on the screens
+checked.
+
+## Known issues (Phase 4)
+
+- Install, offline startup, the update prompt and the backup workflow can only
+  be fully proven on the live site and a real iPhone. Not done yet: waiting on
+  the Supabase and GitHub setup.
+- `npm audit` reports 4 moderate issues in a build-time dependency of the PWA
+  plugin (minimatch via workbox-build). Nothing from it ships to the phone.
+- Offline editing (queued writes with conflict handling) is not built.

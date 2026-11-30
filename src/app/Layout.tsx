@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { NavLink, Outlet, ScrollRestoration } from 'react-router'
 import { useData, useReady } from '../data/DataProvider'
 import { useOnline } from '../data/offline'
@@ -52,7 +53,9 @@ export function Layout() {
             Offline. Showing what this phone saved last time. Changes are paused until you're back online.
           </div>
         )}
-        <Outlet />
+        <Suspense fallback={<p className="muted pulse">Loading...</p>}>
+          <Outlet />
+        </Suspense>
       </main>
       <ScrollRestoration />
 

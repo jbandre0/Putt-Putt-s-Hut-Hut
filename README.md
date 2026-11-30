@@ -5,8 +5,8 @@ business. Static site on GitHub Pages, data in Supabase (Postgres, Auth,
 Storage), protected by Row Level Security.
 
 This README is for developers. Owner operations (backups, keys, paused
-projects) will live in `RUNBOOK.md`; the friendly how-to for the people using
-the app will live in `USER_GUIDE.md`.
+projects, passwords) are in [RUNBOOK.md](RUNBOOK.md); the friendly how-to for
+the people using the app is [USER_GUIDE.md](USER_GUIDE.md).
 
 ## Quick start (no Supabase needed)
 
@@ -46,6 +46,8 @@ supabase/
   migrations/   Schema, RLS, triggers, storage policies (run in order)
   bootstrap.sql One-time household setup
   tests/        PGlite RLS tests + a live RLS check for the real project
+src-sw/         Service worker (caches the app shell for offline use)
+ops/backup/     Template for the PRIVATE backup repo (workflow + script)
 public/brand/   Logo badge and app icons
 ```
 
@@ -83,6 +85,20 @@ public/brand/   Logo badge and app icons
    secrets, because the anon key is designed to be public. RLS is the lock.
 4. Push to `main`. The workflow runs tests, builds with the right base path
    (`/<repo-name>/`), and deploys.
+
+## Backups (one-time setup)
+
+Follow [ops/backup/README.md](ops/backup/README.md): copy the workflow and
+script into a new private repo, add the URL and service key as that repo's
+secrets, and run it once from the Actions tab. It runs nightly after that and
+keeps the free Supabase project active.
+
+## Home screen app and offline
+
+The build includes a web app manifest and a service worker (`vite-plugin-pwa`,
+custom worker in `src-sw/`). The worker caches the app itself; data offline
+comes from the React Query cache saved to IndexedDB (`src/data/offline.ts`).
+Offline is read only. New deploys show a "Reload" prompt.
 
 ## Ground rules
 

@@ -5,7 +5,7 @@ import type { Role } from '../domain/types'
 import type { DataAdapter, Session } from './adapter'
 import { LocalAdapter } from './localAdapter'
 import { SupabaseAdapter } from './supabaseAdapter'
-import { hasSupabase, supabase } from './supabaseClient'
+import { getSupabase, hasSupabase } from './supabaseClient'
 import { clearPersistedCache, forgetMembership, recallMembership, rememberMembership, useOnline } from './offline'
 
 type AuthState =
@@ -26,7 +26,7 @@ interface DataContextValue {
 const DataContext = createContext<DataContextValue | null>(null)
 
 async function loadSupabaseSession(): Promise<AuthState> {
-  const sb = supabase()
+  const sb = await getSupabase()
   const { data } = await sb.auth.getSession()
   const user = data.session?.user
   if (!user) return { status: 'signed-out' }
@@ -85,20 +85,25 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
 
     loadSupabaseSession().then(set, (e: unknown) => set({ status: 'error', message: String(e) }))
-    const { data: sub } = supabase().auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
-        // Defer so we never call Supabase from inside its own callback.
-        setTimeout(() => loadSupabaseSession().then(set, (e: unknown) => set({ status: 'error', message: String(e) })), 0)
-      }
+    let unsubscribe = () => {}
+    void getSupabase().then((sb) => {
+      const { data: sub } = sb.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+          // Defer so we never call Supabase from inside its own callback.
+          setTimeout(() => loadSupabaseSession().then(set, (e: unknown) => set({ status: 'error', message: String(e) })), 0)
+        }
+      })
+      if (cancelled) sub.subscription.unsubscribe()
+      else unsubscribe = () => sub.subscription.unsubscribe()
     })
     return () => {
       cancelled = true
-      sub.subscription.unsubscribe()
+      unsubscribe()
     }
   }, [])
 
   const signIn = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase().auth.signInWithPassword({ email: email.trim(), password })
+    const { error } = await (await getSupabase()).auth.signInWithPassword({ email: email.trim(), password })
     if (error) {
       throw new Error(
         /invalid login/i.test(error.message) ? "That email and password don't match. Try again?" : error.message,
@@ -110,12 +115,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (hasSupabase) {
       forgetMembership()
       await clearPersistedCache()
-      await supabase().auth.signOut()
+      await (await getSupabase()).auth.signOut()
     }
   }, [])
 
   const changePassword = useCallback(async (newPassword: string) => {
-    const { error } = await supabase().auth.updateUser({ password: newPassword })
+    const { error } = await (await getSupabase()).auth.updateUser({ password: newPassword })
     if (error) throw new Error(error.message)
   }, [])
 

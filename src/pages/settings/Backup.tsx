@@ -5,34 +5,14 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { validateBundle, type ExportBundle } from '../../data/adapter'
 import { useCanWrite, useReady } from '../../data/DataProvider'
-import { useRows, useSettings, useUpdateSettings } from '../../data/hooks'
+import { useRows, useUpdateSettings } from '../../data/hooks'
+import { BackupStatus } from '../../ui/BackupStatus'
 import { todayIso } from '../../domain/defaults'
 import { collectionRows, COLLECTION_HEADERS } from '../../domain/export/collectionCsv'
 import { TABLE_ORDER } from '../../domain/types'
 import { thumbPath } from '../../lib/images'
 import { saveFile } from '../../lib/download'
 import { useToast } from '../../ui/Toast'
-
-function daysSince(iso: string | null | undefined): number | null {
-  if (!iso) return null
-  return Math.floor((Date.now() - new Date(iso).getTime()) / 864e5)
-}
-
-export function BackupStatus({ compact = false }: { compact?: boolean }) {
-  const settings = useSettings()
-  const days = daysSince(settings.data?.last_backup_at)
-  const stale = days == null || days > 14
-  if (settings.isLoading) return null
-  if (compact && !stale) return null
-  return (
-    <Link to="/settings/backup" className={`backup-status ${stale ? 'stale' : ''}`}>
-      <strong>
-        {days == null ? 'Never backed up' : days === 0 ? 'Backed up today' : `Last backup ${days} day${days === 1 ? '' : 's'} ago`}
-      </strong>
-      {stale && <span>Tap to save a copy</span>}
-    </Link>
-  )
-}
 
 export function Backup() {
   const { adapter } = useReady()

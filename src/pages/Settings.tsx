@@ -8,7 +8,7 @@ import { setWelcomeSeen } from './Welcome'
 import { generateSeed, SEED_TAG } from '../domain/seed/generate'
 import { loadMoneyFixture, removeMoneyFixture } from '../data/money'
 import { Icon } from '../ui/Icon'
-import { BackupStatus } from './settings/Backup'
+import { BackupStatus } from '../ui/BackupStatus'
 
 const TESTING_KEY = 'pphh.testing'
 
