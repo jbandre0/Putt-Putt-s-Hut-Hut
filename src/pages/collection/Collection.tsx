@@ -236,7 +236,15 @@ export function Collection() {
       <header className="page-header">
         <div>
           <h1>Collection</h1>
-          <p>{isLoading ? 'Counting discs...' : `${inHut.length} discs in the hut · ${moldCount} molds`}</p>
+          <p>
+            {isLoading ? 'Counting discs...' : `${inHut.length} discs in the hut · ${moldCount} molds`}
+            {!isLoading && inHut.length > 0 && (
+              <>
+                {' · '}
+                <Link to="/collection/stats">Stats</Link>
+              </>
+            )}
+          </p>
         </div>
         {canWrite && (
           <button type="button" className="btn btn-primary" aria-label="Add discs" onClick={() => setAddOpen(true)}>

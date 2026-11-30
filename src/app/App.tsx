@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { createHashRouter, RouterProvider } from 'react-router'
 import { DataProvider, useData } from '../data/DataProvider'
 import { Collection } from '../pages/collection/Collection'
+import { Stats } from '../pages/collection/Stats'
 import { DiscDetail } from '../pages/disc/DiscDetail'
 import { DiscFormPage } from '../pages/disc/DiscFormPage'
 import { Locations } from '../pages/settings/Locations'
@@ -53,6 +54,7 @@ const router = createHashRouter([
       { path: 'collection', element: <Collection /> },
       { path: 'collection/new', element: <DiscFormPage key="new" /> },
       { path: 'collection/quick', element: <QuickAdd /> },
+      { path: 'collection/stats', element: <Stats /> },
       { path: 'collection/photos', element: <BatchPhotos /> },
       { path: 'collection/import', element: <Import /> },
       { path: 'collection/:id', element: <DiscDetail /> },

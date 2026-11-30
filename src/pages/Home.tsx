@@ -70,6 +70,16 @@ export function Home() {
         </EmptyState>
       )}
 
+      {owned.length > 0 && (
+        <Link to="/collection/stats" className="card quick-card">
+          <Icon name="chart" />
+          <span>
+            <strong>Collection stats</strong>
+            <span className="faint">Brands, molds, growth, and what things cost</span>
+          </span>
+        </Link>
+      )}
+
       {(activeBag || cars.length > 0) && (
         <section className="quick-cards">
           {activeBag && (

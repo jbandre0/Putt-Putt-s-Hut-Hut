@@ -346,3 +346,25 @@ profit $10, then -$1, as calculated.
 - Fee presets start empty; the owner needs to set the real fees once.
 - Purchase returns (sending a bought disc back) are supported by the engine
   but have no screen yet.
+
+## Phase 3c: Collection analytics (2026-11-30)
+
+**D59. Stats count what is in the hut.** Owned and listed discs only; drafts
+are counted separately ("not counted yet"), sold and deleted discs are left
+out. Brand, mold and plastic tallies ignore case and stray spaces.
+
+**D60. Growth uses the date acquired.** Discs with no date count toward the
+starting total and are called out under the chart. The chart shows the last
+24 months.
+
+**D61. Average cost by mold comes from the ledger.** The engine now also
+reports every acquisition (buy or trade-in) with its cost basis, so the
+average uses exactly the same tested math as the dashboard. Most-sold molds
+subtract returns.
+
+**D62. Value over time is not built** (agreed v2): it needs a history of
+estimates that does not exist yet.
+
+**D63. Count charts reuse the money charts** with a count format and a single
+gold hue. Keepers vs flips is a two-part bar with a legend (gold and blue,
+the validated pair).

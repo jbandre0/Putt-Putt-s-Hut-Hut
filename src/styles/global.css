@@ -2119,3 +2119,48 @@ textarea {
   padding: 6px 4px;
   border-bottom: 1px solid var(--border);
 }
+
+/* ====================================================== Phase 3c additions */
+
+.stat-hero .kpi-value {
+  font-size: 1.6rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.split-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.split-keep {
+  background: var(--chart-gain);
+}
+
+.split-flip {
+  background: var(--chart-loss);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: baseline;
+}
+
+.two-lists {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .two-lists {
+    grid-template-columns: 1fr 1fr;
+  }
+}

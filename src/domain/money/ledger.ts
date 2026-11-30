@@ -79,8 +79,18 @@ export interface DiscMoney {
   lastSale: { transactionId: Uuid; price: number; basis: number | null; acquiredOn: IsoDate | null } | null
 }
 
+/** Every time a disc came in (buy or trade), with what it cost. */
+export interface Acquisition {
+  transactionId: Uuid
+  discId: Uuid
+  date: IsoDate
+  kind: 'buy' | 'trade'
+  basis: number
+}
+
 export interface Ledger {
   entries: Entry[]
+  acquisitions: Acquisition[]
   discs: Map<Uuid, DiscMoney>
   warnings: LedgerWarning[]
 }
@@ -119,6 +129,7 @@ export function buildLedger(input: { transactions: Transaction[]; lines: Transac
     return s
   }
   const entries: Entry[] = []
+  const acquisitions: Acquisition[] = []
   const warnings: LedgerWarning[] = []
   const warn = (code: WarningCode, t: Transaction, message: string, discId?: Uuid) => warnings.push({ code, transactionId: t.id, discId, message })
   const push = (e: Entry) => {
@@ -135,6 +146,7 @@ export function buildLedger(input: { transactions: Transaction[]; lines: Transac
       s.held = 'yes'
       s.basis = l.allocated_cents + extras[i]!
       s.acquiredOn = t.occurred_on
+      acquisitions.push({ transactionId: t.id, discId: l.disc_id, date: t.occurred_on, kind: t.type === 'trade' ? 'trade' : 'buy', basis: s.basis })
       // Once it is back in hand, an older sale can no longer be returned.
       s.lastSale = null
     })
@@ -353,5 +365,5 @@ export function buildLedger(input: { transactions: Transaction[]; lines: Transac
     }
   }
 
-  return { entries, discs: states, warnings }
+  return { entries, acquisitions, discs: states, warnings }
 }
