@@ -6,6 +6,7 @@ import type { DataAdapter, Session } from './adapter'
 import { LocalAdapter } from './localAdapter'
 import { SupabaseAdapter } from './supabaseAdapter'
 import { hasSupabase, supabase } from './supabaseClient'
+import { clearPersistedCache, forgetMembership, recallMembership, rememberMembership, useOnline } from './offline'
 
 type AuthState =
   | { status: 'loading' }
@@ -29,20 +30,26 @@ async function loadSupabaseSession(): Promise<AuthState> {
   const { data } = await sb.auth.getSession()
   const user = data.session?.user
   if (!user) return { status: 'signed-out' }
-  const { data: m, error } = await sb
-    .from('household_members')
-    .select('household_id, role, display_name')
-    .eq('user_id', user.id)
-    .limit(1)
-    .maybeSingle()
-  if (error) return { status: 'error', message: error.message }
+  let m: { household_id: string; role: Role; display_name: string | null } | null = null
+  try {
+    const res = await sb.from('household_members').select('household_id, role, display_name').eq('user_id', user.id).limit(1).maybeSingle()
+    if (res.error) throw new Error(res.error.message)
+    m = res.data as typeof m
+  } catch (e) {
+    // Offline (or Supabase unreachable): use the membership from last time so
+    // the saved data can still be shown.
+    const cached = recallMembership(user.id)
+    if (!cached) return { status: 'error', message: navigator.onLine ? String((e as Error).message) : "You're offline and this phone hasn't loaded the app before. Connect once, then it works offline." }
+    m = { household_id: cached.householdId, role: cached.role, display_name: cached.displayName }
+  }
   if (!m) return { status: 'no-household', email: user.email ?? null }
+  rememberMembership({ userId: user.id, householdId: m.household_id, role: m.role, displayName: m.display_name })
   const session: Session = {
     userId: user.id,
     email: user.email ?? null,
-    householdId: m.household_id as string,
-    role: m.role as Role,
-    displayName: (m.display_name as string | null) ?? null,
+    householdId: m.household_id,
+    role: m.role,
+    displayName: m.display_name ?? null,
   }
   return { status: 'ready', session, adapter: new SupabaseAdapter(sb, session.householdId) }
 }
@@ -100,7 +107,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = useCallback(async () => {
-    if (hasSupabase) await supabase().auth.signOut()
+    if (hasSupabase) {
+      forgetMembership()
+      await clearPersistedCache()
+      await supabase().auth.signOut()
+    }
   }, [])
 
   const changePassword = useCallback(async (newPassword: string) => {
@@ -128,6 +139,8 @@ export function useReady(): { session: Session; adapter: DataAdapter } {
   return state
 }
 
+/** Writes need an editor role and, for Supabase, a connection (offline is read only). */
 export function useCanWrite(): boolean {
-  return useReady().session.role !== 'viewer'
+  const online = useOnline()
+  return useReady().session.role !== 'viewer' && (online || !hasSupabase)
 }

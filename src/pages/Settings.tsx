@@ -3,7 +3,8 @@ import { Link } from 'react-router'
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from '../app/theme'
 import { APP } from '../config'
 import { useCanWrite, useData, useReady } from '../data/DataProvider'
-import { useInvalidateAll, useMembers, useRows } from '../data/hooks'
+import { useInvalidateAll, useMembers, useRows, useSettings, useUpdateSettings } from '../data/hooks'
+import { setWelcomeSeen } from './Welcome'
 import { generateSeed, SEED_TAG } from '../domain/seed/generate'
 import { loadMoneyFixture, removeMoneyFixture } from '../data/money'
 import { Icon } from '../ui/Icon'
@@ -169,6 +170,57 @@ function TestingTools() {
   )
 }
 
+function WelcomeSettings() {
+  const { session } = useReady()
+  const settings = useSettings()
+  const update = useUpdateSettings()
+  const canWrite = useCanWrite()
+  const [note, setNote] = useState<string | null>(null)
+  const isOwner = session.role === 'owner'
+  return (
+    <section className="card settings-section">
+      <h2>Welcome screen</h2>
+      {isOwner && canWrite && settings.data && (
+        <div className="field" style={{ marginBottom: 10 }}>
+          <label htmlFor="wnote">Welcome note</label>
+          <textarea
+            id="wnote"
+            className="input textarea"
+            rows={5}
+            value={note ?? settings.data.welcome_note ?? ''}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Merry Christmas! ..."
+          />
+          <button
+            type="button"
+            className="btn"
+            disabled={note == null}
+            onClick={async () => {
+              await update.mutateAsync({ welcome_note: note?.trim() || null })
+              setNote(null)
+            }}
+          >
+            Save note
+          </button>
+        </div>
+      )}
+      <div className="settings-row">
+        <span className="muted">Show the welcome screen again next time</span>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setWelcomeSeen(session.userId, false)
+            location.reload()
+          }}
+        >
+          Show it
+        </button>
+      </div>
+    </section>
+  )
+}
+
 export function Settings() {
   const { session } = useReady()
   const { mode, signOut } = useData()
@@ -255,6 +307,8 @@ export function Settings() {
           ))}
         </section>
       )}
+
+      <WelcomeSettings />
 
       {testing && <TestingTools />}
 

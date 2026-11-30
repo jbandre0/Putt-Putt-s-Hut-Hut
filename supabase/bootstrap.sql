@@ -13,6 +13,8 @@ declare
   partner_email  text := 'PARTNER_EMAIL_HERE';   -- the partner, role editor
   owner_name     text := 'OWNER_FIRST_NAME';
   partner_name   text := 'PARTNER_FIRST_NAME';
+  -- Optional: the note on the first-run welcome screen (editable later in Settings)
+  welcome        text := null;
 
   owner_id    uuid;
   partner_id  uuid;
@@ -33,8 +35,8 @@ begin
     (hid, owner_id, 'owner', owner_name),
     (hid, partner_id, 'editor', partner_name);
 
-  insert into public.household_settings (household_id, summary_card_name)
-  values (hid, 'The ' || partner_name || ' Rundown');
+  insert into public.household_settings (household_id, summary_card_name, welcome_note)
+  values (hid, 'The ' || partner_name || ' Rundown', welcome);
 
   raise notice 'Household % created.', hid;
 end;

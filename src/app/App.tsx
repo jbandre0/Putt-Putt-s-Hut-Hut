@@ -1,5 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
+import { CACHE_MAX_AGE, persister, shouldPersist } from '../data/offline'
+import { hasSupabase } from '../data/supabaseClient'
+import { UpdatePrompt } from '../ui/UpdatePrompt'
+import { useEffect, useState } from 'react'
+import { Welcome, welcomeSeen } from '../pages/Welcome'
 import { createHashRouter, RouterProvider } from 'react-router'
 import { DataProvider, useData } from '../data/DataProvider'
 import { Collection } from '../pages/collection/Collection'
@@ -38,6 +43,8 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
+      // Keep data around long enough for the offline copy to be useful
+      gcTime: CACHE_MAX_AGE,
       retry: 1,
       refetchOnWindowFocus: true,
     },
@@ -119,19 +126,34 @@ function Gate() {
         </div>
       )
     case 'ready':
-      return <RouterProvider router={router} />
+      return <Ready userId={state.session.userId} />
   }
+}
+
+function Ready({ userId }: { userId: string }) {
+  const [welcomed, setWelcomed] = useState(() => welcomeSeen(userId))
+  if (!welcomed) return <Welcome onDone={() => setWelcomed(true)} />
+  return <RouterProvider router={router} />
 }
 
 export function App() {
   useEffect(() => watchSystemTheme(), [])
+  const inner = (
+    <DataProvider>
+      <ToastProvider>
+        <Gate />
+        <UpdatePrompt />
+      </ToastProvider>
+    </DataProvider>
+  )
+  // On-device mode already keeps everything locally; only Supabase needs the offline copy.
+  if (!hasSupabase) return <QueryClientProvider client={queryClient}>{inner}</QueryClientProvider>
   return (
-    <QueryClientProvider client={queryClient}>
-      <DataProvider>
-        <ToastProvider>
-          <Gate />
-        </ToastProvider>
-      </DataProvider>
-    </QueryClientProvider>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{ persister, maxAge: CACHE_MAX_AGE, buster: 'v1', dehydrateOptions: { shouldDehydrateQuery: shouldPersist } }}
+    >
+      {inner}
+    </PersistQueryClientProvider>
   )
 }

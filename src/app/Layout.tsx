@@ -1,5 +1,6 @@
 import { NavLink, Outlet, ScrollRestoration } from 'react-router'
 import { useData, useReady } from '../data/DataProvider'
+import { useOnline } from '../data/offline'
 import { Icon, type IconName } from '../ui/Icon'
 import { Brand } from '../ui/Brand'
 
@@ -25,6 +26,7 @@ export function Layout() {
   const { session } = useReady()
   const { mode } = useData()
   const who = session.displayName ?? session.email ?? (mode === 'local' ? 'This device' : 'Signed in')
+  const online = useOnline()
 
   return (
     <div className="app">
@@ -45,6 +47,11 @@ export function Layout() {
       </aside>
 
       <main className="main" id="main">
+        {!online && mode === 'supabase' && (
+          <div className="offline-banner" role="status">
+            Offline. Showing what this phone saved last time. Changes are paused until you're back online.
+          </div>
+        )}
         <Outlet />
       </main>
       <ScrollRestoration />
