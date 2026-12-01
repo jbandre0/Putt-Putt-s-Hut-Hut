@@ -9,11 +9,13 @@ dist
 !.env.example
 
 # private material: real names, mockups, personal notes, real data
-UI/
-private/
-CLAUDE.local.md
+# Anchored with a leading slash: Macs ignore letter case, so a bare "UI/"
+# also matched src/ui/ and kept it out of git.
+/UI/
+/private/
+/CLAUDE.local.md
 *.local.md
-backups/
+/backups/
 *.export.json
 
 # OS and editor
