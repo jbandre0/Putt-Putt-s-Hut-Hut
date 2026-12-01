@@ -16,7 +16,10 @@ import { dirname, join } from 'node:path'
 const URL_ = (process.env.SUPABASE_URL ?? '').replace(/\/$/, '')
 const KEY = process.env.SUPABASE_SERVICE_KEY ?? ''
 const OUT = process.env.BACKUP_DIR ?? '.'
-const BUCKET = 'disc-photos'
+const BUCKET = 'pphh-disc-photos'
+// The Supabase project is shared with other apps: this app's tables are
+// prefixed in the database. Files and the restore bundle use the short names.
+const DB = (t) => `pphh_${t}`
 const PAGE = 1000
 
 if (!URL_ || !KEY) {
@@ -44,7 +47,7 @@ async function readTable(table) {
   const rows = []
   for (let offset = 0; ; offset += PAGE) {
     const order = ORDER[table] ?? 'id'
-    const res = await http(`/rest/v1/${table}?select=*&order=${order}&limit=${PAGE}&offset=${offset}`)
+    const res = await http(`/rest/v1/${DB(table)}?select=*&order=${order}&limit=${PAGE}&offset=${offset}`)
     const page = await res.json()
     rows.push(...page)
     if (page.length < PAGE) break
@@ -134,7 +137,7 @@ async function main() {
 
   // Tell the app a backup happened (also a real write: keep-alive)
   for (const h of data.households) {
-    await http(`/rest/v1/household_settings?household_id=eq.${h.id}`, {
+    await http(`/rest/v1/${DB('household_settings')}?household_id=eq.${h.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ last_backup_at: started }),

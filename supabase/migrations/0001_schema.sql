@@ -1,6 +1,10 @@
 -- Putt Putt's Hut Hut: core schema
 --
 -- Conventions
+--   * SHARED PROJECT: this Supabase project also hosts other apps. Every
+--     table, index, policy and bucket here starts with pphh_ (pphh- for the
+--     bucket), and helper functions live in the pphh_private schema, so
+--     nothing collides with or touches the other apps.
 --   * Every household-owned table has household_id, and child tables use
 --     composite foreign keys (household_id, parent_id) so a row can never
 --     point at another household's data, even by mistake.
@@ -9,26 +13,27 @@
 --     (tombstone), which also makes offline sync possible later.
 --   * version and updated_at are maintained by triggers (see 0003).
 --
--- Run order: 0001_schema, 0002_rls, 0003_triggers, 0004_storage.
+-- Run order: 0001_schema, 0002_rls, 0003_triggers, 0004_storage, 0005_refund_credits.
 
-create extension if not exists pgcrypto;
+-- No extensions are created here: gen_random_uuid() is built into Postgres,
+-- and the project is shared, so nothing is installed into public.
 
 -- Helper functions live in a schema that is NOT exposed through the API.
-create schema if not exists private;
+create schema if not exists pphh_private;
 
 -- ---------------------------------------------------------------------------
 -- Households and membership
 -- ---------------------------------------------------------------------------
 
-create table public.households (
+create table public.pphh_households (
   id          uuid primary key default gen_random_uuid(),
   name        text not null,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
 
-create table public.household_members (
-  household_id  uuid not null references public.households(id) on delete cascade,
+create table public.pphh_household_members (
+  household_id  uuid not null references public.pphh_households(id) on delete cascade,
   user_id       uuid not null references auth.users(id) on delete cascade,
   role          text not null check (role in ('owner', 'editor', 'viewer')),
   display_name  text,
@@ -36,10 +41,10 @@ create table public.household_members (
   updated_at    timestamptz not null default now(),
   primary key (household_id, user_id)
 );
-create index household_members_user_idx on public.household_members(user_id);
+create index pphh_household_members_user_idx on public.pphh_household_members(user_id);
 
-create table public.household_settings (
-  household_id          uuid primary key references public.households(id) on delete cascade,
+create table public.pphh_household_settings (
+  household_id          uuid primary key references public.pphh_households(id) on delete cascade,
   stale_listing_days    integer not null default 30 check (stale_listing_days between 1 and 365),
   bag_default_slots     integer not null default 20 check (bag_default_slots between 1 and 60),
   summary_card_name     text not null default 'The Rundown',
@@ -56,9 +61,9 @@ create table public.household_settings (
 --   id uuid, household_id uuid, created_at, updated_at, deleted_at, version
 -- ---------------------------------------------------------------------------
 
-create table public.locations (
+create table public.pphh_locations (
   id            uuid primary key default gen_random_uuid(),
-  household_id  uuid not null references public.households(id) on delete cascade,
+  household_id  uuid not null references public.pphh_households(id) on delete cascade,
   name          text not null check (length(trim(name)) > 0),
   kind          text not null default 'other'
                 check (kind in ('shelf', 'bag', 'car', 'storage', 'shipped', 'other')),
@@ -70,11 +75,11 @@ create table public.locations (
   version       integer not null default 1,
   unique (household_id, id)
 );
-create unique index locations_name_uniq on public.locations (household_id, lower(name)) where deleted_at is null;
+create unique index pphh_locations_name_uniq on public.pphh_locations (household_id, lower(name)) where deleted_at is null;
 
-create table public.platforms (
+create table public.pphh_platforms (
   id               uuid primary key default gen_random_uuid(),
-  household_id     uuid not null references public.households(id) on delete cascade,
+  household_id     uuid not null references public.pphh_households(id) on delete cascade,
   name             text not null check (length(trim(name)) > 0),
   -- Fee presets only PREFILL a sale. The fee actually charged is stored on
   -- each transaction, so changing a preset never rewrites history.
@@ -92,9 +97,9 @@ create table public.platforms (
 
 -- Global catalog rows have household_id null and are read-only to users.
 -- Household rows are custom molds added by the household.
-create table public.mold_catalog (
+create table public.pphh_mold_catalog (
   id            uuid primary key default gen_random_uuid(),
-  household_id  uuid references public.households(id) on delete cascade,
+  household_id  uuid references public.pphh_households(id) on delete cascade,
   manufacturer  text not null,
   mold          text not null,
   type          text not null check (type in ('putter', 'midrange', 'fairway', 'distance', 'other')),
@@ -107,7 +112,7 @@ create table public.mold_catalog (
   deleted_at    timestamptz,
   version       integer not null default 1
 );
-create unique index mold_catalog_uniq on public.mold_catalog
+create unique index pphh_mold_catalog_uniq on public.pphh_mold_catalog
   (coalesce(household_id, '00000000-0000-0000-0000-000000000000'::uuid), lower(manufacturer), lower(mold))
   where deleted_at is null;
 
@@ -115,9 +120,9 @@ create unique index mold_catalog_uniq on public.mold_catalog
 -- Discs
 -- ---------------------------------------------------------------------------
 
-create table public.discs (
+create table public.pphh_discs (
   id                    uuid primary key default gen_random_uuid(),
-  household_id          uuid not null references public.households(id) on delete cascade,
+  household_id          uuid not null references public.pphh_households(id) on delete cascade,
 
   manufacturer          text,
   mold                  text,
@@ -181,15 +186,15 @@ create table public.discs (
   version               integer not null default 1,
 
   unique (household_id, id),
-  foreign key (household_id, location_id) references public.locations (household_id, id),
-  foreign key (household_id, listing_platform_id) references public.platforms (household_id, id)
+  foreign key (household_id, location_id) references public.pphh_locations (household_id, id),
+  foreign key (household_id, listing_platform_id) references public.pphh_platforms (household_id, id)
 );
-create index discs_household_idx on public.discs (household_id) where deleted_at is null;
-create index discs_location_idx on public.discs (location_id);
+create index pphh_discs_household_idx on public.pphh_discs (household_id) where deleted_at is null;
+create index pphh_discs_location_idx on public.pphh_discs (location_id);
 
-create table public.disc_condition_log (
+create table public.pphh_disc_condition_log (
   id                   uuid primary key default gen_random_uuid(),
-  household_id         uuid not null references public.households(id) on delete cascade,
+  household_id         uuid not null references public.pphh_households(id) on delete cascade,
   disc_id              uuid not null,
   logged_on            date not null default current_date,
   condition            text check (condition in ('new', 'like_new', 'good', 'fair', 'beat_in', 'ruined')),
@@ -199,17 +204,17 @@ create table public.disc_condition_log (
   updated_at           timestamptz not null default now(),
   deleted_at           timestamptz,
   version              integer not null default 1,
-  foreign key (household_id, disc_id) references public.discs (household_id, id)
+  foreign key (household_id, disc_id) references public.pphh_discs (household_id, id)
 );
-create index disc_condition_log_disc_idx on public.disc_condition_log (disc_id);
+create index pphh_disc_condition_log_disc_idx on public.pphh_disc_condition_log (disc_id);
 
 -- ---------------------------------------------------------------------------
 -- Bags
 -- ---------------------------------------------------------------------------
 
-create table public.bags (
+create table public.pphh_bags (
   id            uuid primary key default gen_random_uuid(),
-  household_id  uuid not null references public.households(id) on delete cascade,
+  household_id  uuid not null references public.pphh_households(id) on delete cascade,
   name          text not null check (length(trim(name)) > 0),
   max_slots     integer not null default 20 check (max_slots between 1 and 60),
   is_active     boolean not null default false,
@@ -221,11 +226,11 @@ create table public.bags (
   unique (household_id, id)
 );
 -- At most one active bag per household
-create unique index bags_one_active on public.bags (household_id) where is_active and deleted_at is null;
+create unique index pphh_bags_one_active on public.pphh_bags (household_id) where is_active and deleted_at is null;
 
-create table public.bag_slots (
+create table public.pphh_bag_slots (
   id            uuid primary key default gen_random_uuid(),
-  household_id  uuid not null references public.households(id) on delete cascade,
+  household_id  uuid not null references public.pphh_households(id) on delete cascade,
   bag_id        uuid not null,
   disc_id       uuid not null,
   position      integer not null default 0,
@@ -233,18 +238,18 @@ create table public.bag_slots (
   updated_at    timestamptz not null default now(),
   deleted_at    timestamptz,
   version       integer not null default 1,
-  foreign key (household_id, bag_id) references public.bags (household_id, id),
-  foreign key (household_id, disc_id) references public.discs (household_id, id)
+  foreign key (household_id, bag_id) references public.pphh_bags (household_id, id),
+  foreign key (household_id, disc_id) references public.pphh_discs (household_id, id)
 );
-create unique index bag_slots_uniq on public.bag_slots (bag_id, disc_id) where deleted_at is null;
+create unique index pphh_bag_slots_uniq on public.pphh_bag_slots (bag_id, disc_id) where deleted_at is null;
 
 -- ---------------------------------------------------------------------------
 -- Business
 -- ---------------------------------------------------------------------------
 
-create table public.transactions (
+create table public.pphh_transactions (
   id                        uuid primary key default gen_random_uuid(),
-  household_id              uuid not null references public.households(id) on delete cascade,
+  household_id              uuid not null references public.pphh_households(id) on delete cascade,
   occurred_on               date not null default current_date,
   type                      text not null check (type in ('buy', 'sell', 'trade', 'refund')),
   -- Always positive. The type decides the direction.
@@ -264,17 +269,17 @@ create table public.transactions (
   deleted_at                timestamptz,
   version                   integer not null default 1,
   unique (household_id, id),
-  foreign key (household_id, platform_id) references public.platforms (household_id, id),
-  foreign key (household_id, reverses_transaction_id) references public.transactions (household_id, id)
+  foreign key (household_id, platform_id) references public.pphh_platforms (household_id, id),
+  foreign key (household_id, reverses_transaction_id) references public.pphh_transactions (household_id, id)
 );
-create index transactions_household_date_idx on public.transactions (household_id, occurred_on);
+create index pphh_transactions_household_date_idx on public.pphh_transactions (household_id, occurred_on);
 
 -- One transaction can cover many discs (lots). For trades, direction says
 -- which discs went out (treated as sold) and which came in (purchased), and
 -- allocated_cents holds each disc's fair value.
-create table public.transaction_discs (
+create table public.pphh_transaction_discs (
   id               uuid primary key default gen_random_uuid(),
-  household_id     uuid not null references public.households(id) on delete cascade,
+  household_id     uuid not null references public.pphh_households(id) on delete cascade,
   transaction_id   uuid not null,
   disc_id          uuid not null,
   direction        text not null check (direction in ('in', 'out')),
@@ -283,19 +288,19 @@ create table public.transaction_discs (
   updated_at       timestamptz not null default now(),
   deleted_at       timestamptz,
   version          integer not null default 1,
-  foreign key (household_id, transaction_id) references public.transactions (household_id, id),
-  foreign key (household_id, disc_id) references public.discs (household_id, id)
+  foreign key (household_id, transaction_id) references public.pphh_transactions (household_id, id),
+  foreign key (household_id, disc_id) references public.pphh_discs (household_id, id)
 );
-create unique index transaction_discs_uniq on public.transaction_discs (transaction_id, disc_id, direction) where deleted_at is null;
-create index transaction_discs_disc_idx on public.transaction_discs (disc_id);
+create unique index pphh_transaction_discs_uniq on public.pphh_transaction_discs (transaction_id, disc_id, direction) where deleted_at is null;
+create index pphh_transaction_discs_disc_idx on public.pphh_transaction_discs (disc_id);
 
 -- ---------------------------------------------------------------------------
 -- Wishlist
 -- ---------------------------------------------------------------------------
 
-create table public.wishlist_items (
+create table public.pphh_wishlist_items (
   id                        uuid primary key default gen_random_uuid(),
-  household_id              uuid not null references public.households(id) on delete cascade,
+  household_id              uuid not null references public.pphh_households(id) on delete cascade,
   manufacturer              text,
   mold                      text,
   plastic                   text,
@@ -309,17 +314,17 @@ create table public.wishlist_items (
   updated_at                timestamptz not null default now(),
   deleted_at                timestamptz,
   version                   integer not null default 1,
-  foreign key (household_id, acquired_disc_id) references public.discs (household_id, id),
-  foreign key (household_id, acquired_transaction_id) references public.transactions (household_id, id)
+  foreign key (household_id, acquired_disc_id) references public.pphh_discs (household_id, id),
+  foreign key (household_id, acquired_transaction_id) references public.pphh_transactions (household_id, id)
 );
 
 -- ---------------------------------------------------------------------------
 -- Inventory audits (reconciliation)
 -- ---------------------------------------------------------------------------
 
-create table public.inventory_audits (
+create table public.pphh_inventory_audits (
   id            uuid primary key default gen_random_uuid(),
-  household_id  uuid not null references public.households(id) on delete cascade,
+  household_id  uuid not null references public.pphh_households(id) on delete cascade,
   location_id   uuid,
   bag_id        uuid,
   started_at    timestamptz not null default now(),
@@ -330,13 +335,13 @@ create table public.inventory_audits (
   deleted_at    timestamptz,
   version       integer not null default 1,
   unique (household_id, id),
-  foreign key (household_id, location_id) references public.locations (household_id, id),
-  foreign key (household_id, bag_id) references public.bags (household_id, id)
+  foreign key (household_id, location_id) references public.pphh_locations (household_id, id),
+  foreign key (household_id, bag_id) references public.pphh_bags (household_id, id)
 );
 
-create table public.inventory_audit_items (
+create table public.pphh_inventory_audit_items (
   id                 uuid primary key default gen_random_uuid(),
-  household_id       uuid not null references public.households(id) on delete cascade,
+  household_id       uuid not null references public.pphh_households(id) on delete cascade,
   audit_id           uuid not null,
   disc_id            uuid not null,
   result             text not null default 'pending'
@@ -346,19 +351,19 @@ create table public.inventory_audit_items (
   updated_at         timestamptz not null default now(),
   deleted_at         timestamptz,
   version            integer not null default 1,
-  foreign key (household_id, audit_id) references public.inventory_audits (household_id, id),
-  foreign key (household_id, disc_id) references public.discs (household_id, id),
-  foreign key (household_id, found_location_id) references public.locations (household_id, id)
+  foreign key (household_id, audit_id) references public.pphh_inventory_audits (household_id, id),
+  foreign key (household_id, disc_id) references public.pphh_discs (household_id, id),
+  foreign key (household_id, found_location_id) references public.pphh_locations (household_id, id)
 );
-create unique index inventory_audit_items_uniq on public.inventory_audit_items (audit_id, disc_id) where deleted_at is null;
+create unique index pphh_inventory_audit_items_uniq on public.pphh_inventory_audit_items (audit_id, disc_id) where deleted_at is null;
 
 -- ---------------------------------------------------------------------------
 -- Saved filter views
 -- ---------------------------------------------------------------------------
 
-create table public.saved_views (
+create table public.pphh_saved_views (
   id            uuid primary key default gen_random_uuid(),
-  household_id  uuid not null references public.households(id) on delete cascade,
+  household_id  uuid not null references public.pphh_households(id) on delete cascade,
   name          text not null,
   scope         text not null default 'collection',
   filters       jsonb not null default '{}'::jsonb,
@@ -373,9 +378,9 @@ create table public.saved_views (
 -- Audit trail. Written only by triggers (0003). Readable by members.
 -- ---------------------------------------------------------------------------
 
-create table public.audit_log (
+create table public.pphh_audit_log (
   id            bigint generated always as identity primary key,
-  household_id  uuid not null references public.households(id) on delete cascade,
+  household_id  uuid not null references public.pphh_households(id) on delete cascade,
   table_name    text not null,
   row_id        uuid,
   action        text not null check (action in ('insert', 'update', 'soft_delete', 'restore', 'delete')),
@@ -384,5 +389,5 @@ create table public.audit_log (
   before        jsonb,
   after         jsonb
 );
-create index audit_log_row_idx on public.audit_log (table_name, row_id);
-create index audit_log_household_at_idx on public.audit_log (household_id, at desc);
+create index pphh_audit_log_row_idx on public.pphh_audit_log (table_name, row_id);
+create index pphh_audit_log_household_at_idx on public.pphh_audit_log (household_id, at desc);

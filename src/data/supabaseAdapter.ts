@@ -23,7 +23,13 @@ import {
 } from './adapter'
 import { planImport } from './importPlan'
 
-export const PHOTO_BUCKET = 'disc-photos'
+export const PHOTO_BUCKET = 'pphh-disc-photos'
+
+/**
+ * The Supabase project is shared with other apps, so every table there is
+ * prefixed. Inside the app tables keep their short names.
+ */
+export const dbTable = (name: string) => `pphh_${name}`
 const PAGE = 1000 // PostgREST default max rows per request
 const WRITE_CHUNK = 250
 const SIGNED_URL_SECONDS = 60 * 60
@@ -75,7 +81,7 @@ export class SupabaseAdapter implements DataAdapter {
   async list<T extends TableName>(table: T, opts?: { includeDeleted?: boolean }): Promise<RowOf<T>[]> {
     const out: RowOf<T>[] = []
     for (let from = 0; ; from += PAGE) {
-      let q = this.sb.from(table).select('*').eq('household_id', this.householdId)
+      let q = this.sb.from(dbTable(table)).select('*').eq('household_id', this.householdId)
       if (!opts?.includeDeleted) q = q.is('deleted_at', null)
       const { data, error } = await q.order('id').range(from, from + PAGE - 1)
       fail(error, `Loading ${table} failed`)
@@ -86,7 +92,7 @@ export class SupabaseAdapter implements DataAdapter {
   }
 
   async get<T extends TableName>(table: T, id: Uuid): Promise<RowOf<T> | null> {
-    const { data, error } = await this.sb.from(table).select('*').eq('id', id).maybeSingle()
+    const { data, error } = await this.sb.from(dbTable(table)).select('*').eq('id', id).maybeSingle()
     fail(error, `Loading ${table} failed`)
     return (data as RowOf<T> | null) ?? null
   }
@@ -95,8 +101,7 @@ export class SupabaseAdapter implements DataAdapter {
     const all = asArray(rows).map((r) => stripServerFields({ ...r, household_id: this.householdId }))
     const out: RowOf<T>[] = []
     for (let i = 0; i < all.length; i += WRITE_CHUNK) {
-      const { data, error } = await this.sb
-        .from(table)
+      const { data, error } = await this.sb.from(dbTable(table))
         .upsert(all.slice(i, i + WRITE_CHUNK), { onConflict: 'id' })
         .select('*')
       fail(error, `Saving ${table} failed`)
@@ -109,7 +114,7 @@ export class SupabaseAdapter implements DataAdapter {
     const body = stripServerFields({ ...patch }) as Record<string, unknown>
     delete body.id
     delete body.household_id
-    const { data, error } = await this.sb.from(table).update(body).eq('id', id).select('*').single()
+    const { data, error } = await this.sb.from(dbTable(table)).update(body).eq('id', id).select('*').single()
     fail(error, `Saving ${table} failed`)
     return data as RowOf<T>
   }
@@ -117,8 +122,7 @@ export class SupabaseAdapter implements DataAdapter {
   private async setDeleted(table: TableName, ids: Uuid | Uuid[], value: string | null): Promise<void> {
     const list = asArray(ids)
     for (let i = 0; i < list.length; i += WRITE_CHUNK) {
-      const { error } = await this.sb
-        .from(table)
+      const { error } = await this.sb.from(dbTable(table))
         .update({ deleted_at: value })
         .in('id', list.slice(i, i + WRITE_CHUNK))
       fail(error, value ? 'Delete failed' : 'Restore failed')
@@ -135,7 +139,7 @@ export class SupabaseAdapter implements DataAdapter {
 
   async getSettings(): Promise<HouseholdSettings> {
     const { data, error } = await this.sb
-      .from('household_settings')
+      .from(dbTable('household_settings'))
       .select('*')
       .eq('household_id', this.householdId)
       .single()
@@ -148,7 +152,7 @@ export class SupabaseAdapter implements DataAdapter {
     delete body.household_id
     delete body.created_at
     const { data, error } = await this.sb
-      .from('household_settings')
+      .from(dbTable('household_settings'))
       .update(body)
       .eq('household_id', this.householdId)
       .select('*')
@@ -159,7 +163,7 @@ export class SupabaseAdapter implements DataAdapter {
 
   async listMembers(): Promise<HouseholdMember[]> {
     const { data, error } = await this.sb
-      .from('household_members')
+      .from(dbTable('household_members'))
       .select('household_id, user_id, role, display_name')
       .eq('household_id', this.householdId)
     fail(error, 'Loading members failed')
@@ -168,10 +172,10 @@ export class SupabaseAdapter implements DataAdapter {
 
   async history(table: TableName, id: Uuid): Promise<HistoryEntry[]> {
     const { data, error } = await this.sb
-      .from('audit_log')
+      .from(dbTable('audit_log'))
       .select('at, action, actor, before, after')
       .eq('household_id', this.householdId)
-      .eq('table_name', table)
+      .eq('table_name', dbTable(table))
       .eq('row_id', id)
       .order('at', { ascending: false })
       .limit(50)

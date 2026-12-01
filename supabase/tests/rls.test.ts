@@ -53,14 +53,20 @@ async function count(sql: string): Promise<number> {
 }
 
 const appTables = [
-  'households', 'household_members', 'household_settings', 'locations', 'platforms',
-  'discs', 'disc_condition_log', 'bags', 'bag_slots', 'transactions', 'transaction_discs',
-  'wishlist_items', 'inventory_audits', 'inventory_audit_items', 'saved_views', 'audit_log',
+  'pphh_households', 'pphh_household_members', 'pphh_household_settings', 'pphh_locations', 'pphh_platforms',
+  'pphh_discs', 'pphh_disc_condition_log', 'pphh_bags', 'pphh_bag_slots', 'pphh_transactions', 'pphh_transaction_discs',
+  'pphh_wishlist_items', 'pphh_inventory_audits', 'pphh_inventory_audit_items', 'pphh_saved_views', 'pphh_audit_log',
 ]
 
 beforeAll(async () => {
   db = new PGlite({ extensions: { pgcrypto } })
   await db.exec(readFileSync(join(root, 'tests/supabase-stubs.sql'), 'utf8'))
+  // Pretend another app already lives in this shared project
+  await db.exec(`
+    create table public.transactions (id int primary key, note text);
+    create schema private;
+    create function private.is_member(x uuid) returns boolean language sql as 'select true';
+  `)
   const migrations = readdirSync(join(root, 'migrations')).filter((f) => f.endsWith('.sql')).sort()
   for (const f of migrations) {
     await db.exec(readFileSync(join(root, 'migrations', f), 'utf8'))
@@ -71,25 +77,53 @@ beforeAll(async () => {
     insert into auth.users (id, email) values
       ('${U.owner}', 'owner@example.test'), ('${U.partner}', 'partner@example.test'),
       ('${U.viewer}', 'viewer@example.test'), ('${U.outsider}', 'outsider@example.test');
-    insert into households (id, name) values ('${H_A}', 'Household A'), ('${H_B}', 'Household B');
-    insert into household_members (household_id, user_id, role) values
+    insert into pphh_households (id, name) values ('${H_A}', 'Household A'), ('${H_B}', 'Household B');
+    insert into pphh_household_members (household_id, user_id, role) values
       ('${H_A}', '${U.owner}', 'owner'), ('${H_A}', '${U.partner}', 'editor'),
       ('${H_A}', '${U.viewer}', 'viewer'), ('${H_B}', '${U.outsider}', 'owner');
-    insert into household_settings (household_id) values ('${H_A}'), ('${H_B}');
-    insert into discs (id, household_id, manufacturer, mold) values
+    insert into pphh_household_settings (household_id) values ('${H_A}'), ('${H_B}');
+    insert into pphh_discs (id, household_id, manufacturer, mold) values
       ('${DISC_A}', '${H_A}', 'Innova', 'Destroyer'), ('${DISC_B}', '${H_B}', 'Discraft', 'Zone');
-    insert into mold_catalog (manufacturer, mold, type, speed, glide, turn, fade)
+    insert into pphh_mold_catalog (manufacturer, mold, type, speed, glide, turn, fade)
       values ('Innova', 'Aviar', 'putter', 2, 3, 0, 1);
     insert into storage.objects (bucket_id, name) values
-      ('disc-photos', '${H_A}/${DISC_A}/a.webp'), ('disc-photos', '${H_B}/${DISC_B}/b.webp');
+      ('pphh-disc-photos', '${H_A}/${DISC_A}/a.webp'), ('pphh-disc-photos', '${H_B}/${DISC_B}/b.webp');
   `)
+})
+
+describe('sharing the project with other apps', () => {
+  it('creates nothing in public without the pphh_ prefix', async () => {
+    const r = await db.query<{ name: string; kind: string }>(`
+      select c.relname as name, c.relkind::text as kind from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relname not like 'pphh\\_%'
+      union all
+      select p.proname, 'function' from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public'
+    `)
+    // Only the other app's table (and its primary key index) may be unprefixed
+    expect(r.rows.map((x) => x.name).sort()).toEqual(['transactions', 'transactions_pkey'])
+  })
+
+  it("leaves the other app's table and functions alone", async () => {
+    const grants = await db.query<{ ok: boolean }>(`select has_table_privilege('anon', 'public.transactions', 'select') as ok`)
+    expect(grants.rows[0]!.ok).toBe(true)
+    const f = await db.query<{ v: boolean }>(`select private.is_member('${H_A}') as v`)
+    expect(f.rows[0]!.v).toBe(true)
+    const anonOnOurs = await db.query<{ ok: boolean }>(`select has_table_privilege('anon', 'public.pphh_discs', 'select') as ok`)
+    expect(anonOnOurs.rows[0]!.ok).toBe(false)
+  })
+
+  it('uses its own photo bucket', async () => {
+    const b = await db.query<{ id: string }>(`select id from storage.buckets`)
+    expect(b.rows.map((x) => x.id)).toEqual(['pphh-disc-photos'])
+  })
 })
 
 describe('isolation between households', () => {
   it('outsider sees none of household A in any table', async () => {
     await as('outsider', async () => {
       for (const t of appTables) {
-        const col = t === 'households' ? 'id' : 'household_id'
+        const col = t === 'pphh_households' ? 'id' : 'household_id'
         expect(await count(`select 1 from ${t} where ${col} = '${H_A}'`), t).toBe(0)
       }
     })
@@ -97,35 +131,35 @@ describe('isolation between households', () => {
 
   it('members see their own household only', async () => {
     await as('owner', async () => {
-      expect(await count('select 1 from discs')).toBe(1)
-      expect(await count(`select 1 from discs where id = '${DISC_B}'`)).toBe(0)
-      expect(await count('select 1 from households')).toBe(1)
+      expect(await count('select 1 from pphh_discs')).toBe(1)
+      expect(await count(`select 1 from pphh_discs where id = '${DISC_B}'`)).toBe(0)
+      expect(await count('select 1 from pphh_households')).toBe(1)
     })
   })
 
   it('outsider cannot insert into household A', async () => {
     await as('outsider', async () => {
       await expect(
-        db.query(`insert into discs (household_id, mold) values ('${H_A}', 'Sneaky')`),
+        db.query(`insert into pphh_discs (household_id, mold) values ('${H_A}', 'Sneaky')`),
       ).rejects.toThrow(/row-level security/)
     })
   })
 
   it('outsider cannot update household A rows (0 rows affected)', async () => {
     await as('outsider', async () => {
-      const r = await db.query(`update discs set mold = 'Hacked' where id = '${DISC_A}'`)
+      const r = await db.query(`update pphh_discs set mold = 'Hacked' where id = '${DISC_A}'`)
       expect(r.affectedRows).toBe(0)
     })
-    const check = await db.query<{ mold: string }>(`select mold from discs where id = '${DISC_A}'`)
+    const check = await db.query<{ mold: string }>(`select mold from pphh_discs where id = '${DISC_A}'`)
     expect(check.rows[0]!.mold).toBe('Destroyer')
   })
 
   it('cannot link a row to another household disc (composite FK)', async () => {
     await as('outsider', async () => {
-      await db.query(`insert into bags (id, household_id, name) values ('cccccccc-0000-4000-8000-00000000000b', '${H_B}', 'B bag')`)
+      await db.query(`insert into pphh_bags (id, household_id, name) values ('cccccccc-0000-4000-8000-00000000000b', '${H_B}', 'B bag')`)
       await expect(
         db.query(
-          `insert into bag_slots (household_id, bag_id, disc_id) values ('${H_B}', 'cccccccc-0000-4000-8000-00000000000b', '${DISC_A}')`,
+          `insert into pphh_bag_slots (household_id, bag_id, disc_id) values ('${H_B}', 'cccccccc-0000-4000-8000-00000000000b', '${DISC_A}')`,
         ),
       ).rejects.toThrow(/foreign key/)
     })
@@ -133,8 +167,8 @@ describe('isolation between households', () => {
 
   it('anon sees and writes nothing', async () => {
     await as('anon', async () => {
-      await expect(db.query('select * from discs')).rejects.toThrow(/permission denied/)
-      await expect(db.query(`insert into discs (household_id) values ('${H_A}')`)).rejects.toThrow(/permission denied/)
+      await expect(db.query('select * from pphh_discs')).rejects.toThrow(/permission denied/)
+      await expect(db.query(`insert into pphh_discs (household_id) values ('${H_A}')`)).rejects.toThrow(/permission denied/)
     })
   })
 })
@@ -142,46 +176,46 @@ describe('isolation between households', () => {
 describe('roles inside a household', () => {
   it('editor can insert and update', async () => {
     await as('partner', async () => {
-      await db.query(`insert into discs (household_id, mold) values ('${H_A}', 'Buzzz')`)
-      const r = await db.query(`update discs set notes = 'nice' where mold = 'Buzzz'`)
+      await db.query(`insert into pphh_discs (household_id, mold) values ('${H_A}', 'Buzzz')`)
+      const r = await db.query(`update pphh_discs set notes = 'nice' where mold = 'Buzzz'`)
       expect(r.affectedRows).toBe(1)
     })
   })
 
   it('viewer can read but not write', async () => {
     await as('viewer', async () => {
-      expect(await count('select 1 from discs')).toBeGreaterThan(0)
+      expect(await count('select 1 from pphh_discs')).toBeGreaterThan(0)
       await expect(
-        db.query(`insert into discs (household_id, mold) values ('${H_A}', 'Nope')`),
+        db.query(`insert into pphh_discs (household_id, mold) values ('${H_A}', 'Nope')`),
       ).rejects.toThrow(/row-level security/)
-      const r = await db.query(`update discs set notes = 'x' where id = '${DISC_A}'`)
+      const r = await db.query(`update pphh_discs set notes = 'x' where id = '${DISC_A}'`)
       expect(r.affectedRows).toBe(0)
     })
   })
 
   it('nobody can hard delete app rows through the API', async () => {
     await as('owner', async () => {
-      const r = await db.query(`delete from discs where id = '${DISC_A}'`)
+      const r = await db.query(`delete from pphh_discs where id = '${DISC_A}'`)
       expect(r.affectedRows).toBe(0)
     })
-    expect(await count(`select 1 from discs where id = '${DISC_A}'`)).toBe(1)
+    expect(await count(`select 1 from pphh_discs where id = '${DISC_A}'`)).toBe(1)
   })
 
   it('soft delete works and is logged', async () => {
     await as('owner', async () => {
-      await db.query(`update discs set deleted_at = now() where mold = 'Buzzz'`)
-      expect(await count(`select 1 from audit_log where table_name = 'discs' and action = 'soft_delete'`)).toBe(1)
+      await db.query(`update pphh_discs set deleted_at = now() where mold = 'Buzzz'`)
+      expect(await count(`select 1 from pphh_audit_log where table_name = 'pphh_discs' and action = 'soft_delete'`)).toBe(1)
     })
   })
 
   it('only owners manage members, and the last owner cannot be demoted', async () => {
     await as('partner', async () => {
-      const r = await db.query(`update household_members set role = 'owner' where user_id = '${U.partner}'`)
+      const r = await db.query(`update pphh_household_members set role = 'owner' where user_id = '${U.partner}'`)
       expect(r.affectedRows).toBe(0)
     })
     await as('owner', async () => {
       await expect(
-        db.query(`update household_members set role = 'editor' where user_id = '${U.owner}'`),
+        db.query(`update pphh_household_members set role = 'editor' where user_id = '${U.owner}'`),
       ).rejects.toThrow(/at least one owner/)
     })
   })
@@ -189,25 +223,25 @@ describe('roles inside a household', () => {
 
 describe('triggers', () => {
   it('bumps version and updated_at on update', async () => {
-    const before = await db.query<{ version: number }>(`select version from discs where id = '${DISC_A}'`)
-    await as('owner', () => db.query(`update discs set color = 'Purple' where id = '${DISC_A}'`))
-    const after = await db.query<{ version: number }>(`select version from discs where id = '${DISC_A}'`)
+    const before = await db.query<{ version: number }>(`select version from pphh_discs where id = '${DISC_A}'`)
+    await as('owner', () => db.query(`update pphh_discs set color = 'Purple' where id = '${DISC_A}'`))
+    const after = await db.query<{ version: number }>(`select version from pphh_discs where id = '${DISC_A}'`)
     expect(after.rows[0]!.version).toBe(before.rows[0]!.version + 1)
   })
 
   it('household_id is immutable', async () => {
-    await expect(db.query(`update discs set household_id = '${H_B}' where id = '${DISC_A}'`)).rejects.toThrow(
+    await expect(db.query(`update pphh_discs set household_id = '${H_B}' where id = '${DISC_A}'`)).rejects.toThrow(
       /cannot be changed/,
     )
   })
 
   it('audit log is readable by members and not writable by anyone', async () => {
     await as('owner', async () => {
-      expect(await count('select 1 from audit_log')).toBeGreaterThan(0)
+      expect(await count('select 1 from pphh_audit_log')).toBeGreaterThan(0)
       await expect(
-        db.query(`insert into audit_log (household_id, table_name, action) values ('${H_A}', 'x', 'insert')`),
+        db.query(`insert into pphh_audit_log (household_id, table_name, action) values ('${H_A}', 'x', 'insert')`),
       ).rejects.toThrow(/row-level security/)
-      const r = await db.query(`delete from audit_log`)
+      const r = await db.query(`delete from pphh_audit_log`)
       expect(r.affectedRows).toBe(0)
     })
   })
@@ -216,21 +250,21 @@ describe('triggers', () => {
 describe('mold catalog', () => {
   it('global rows readable by everyone signed in, never writable', async () => {
     await as('outsider', async () => {
-      expect(await count('select 1 from mold_catalog where household_id is null')).toBe(1)
-      const r = await db.query(`update mold_catalog set speed = 9 where household_id is null`)
+      expect(await count('select 1 from pphh_mold_catalog where household_id is null')).toBe(1)
+      const r = await db.query(`update pphh_mold_catalog set speed = 9 where household_id is null`)
       expect(r.affectedRows).toBe(0)
       await expect(
-        db.query(`insert into mold_catalog (manufacturer, mold, type) values ('X', 'Y', 'putter')`),
+        db.query(`insert into pphh_mold_catalog (manufacturer, mold, type) values ('X', 'Y', 'putter')`),
       ).rejects.toThrow(/row-level security/)
     })
   })
 
   it('custom molds stay inside their household', async () => {
     await as('owner', () =>
-      db.query(`insert into mold_catalog (household_id, manufacturer, mold, type) values ('${H_A}', 'Custom', 'One', 'midrange')`),
+      db.query(`insert into pphh_mold_catalog (household_id, manufacturer, mold, type) values ('${H_A}', 'Custom', 'One', 'midrange')`),
     )
     await as('outsider', async () => {
-      expect(await count(`select 1 from mold_catalog where mold = 'One'`)).toBe(0)
+      expect(await count(`select 1 from pphh_mold_catalog where mold = 'One'`)).toBe(0)
     })
   })
 })
@@ -248,7 +282,7 @@ describe('photo storage', () => {
   it('outsider cannot upload into another household folder', async () => {
     await as('outsider', async () => {
       await expect(
-        db.query(`insert into storage.objects (bucket_id, name) values ('disc-photos', '${H_A}/x/evil.webp')`),
+        db.query(`insert into storage.objects (bucket_id, name) values ('pphh-disc-photos', '${H_A}/x/evil.webp')`),
       ).rejects.toThrow(/row-level security/)
     })
   })
@@ -256,12 +290,12 @@ describe('photo storage', () => {
   it('viewer cannot upload, garbage paths are rejected', async () => {
     await as('viewer', async () => {
       await expect(
-        db.query(`insert into storage.objects (bucket_id, name) values ('disc-photos', '${H_A}/x/v.webp')`),
+        db.query(`insert into storage.objects (bucket_id, name) values ('pphh-disc-photos', '${H_A}/x/v.webp')`),
       ).rejects.toThrow(/row-level security/)
     })
     await as('owner', async () => {
       await expect(
-        db.query(`insert into storage.objects (bucket_id, name) values ('disc-photos', 'not-a-uuid/x.webp')`),
+        db.query(`insert into storage.objects (bucket_id, name) values ('pphh-disc-photos', 'not-a-uuid/x.webp')`),
       ).rejects.toThrow(/row-level security/)
     })
   })

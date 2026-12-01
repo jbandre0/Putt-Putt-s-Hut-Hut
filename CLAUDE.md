@@ -37,6 +37,12 @@ Vitest, PGlite for RLS tests. Deployed to GitHub Pages by
 - Keep `src/domain/types.ts` and `src/domain/defaults.ts` in sync with
   `supabase/migrations`. New tables need RLS, triggers, and a test in
   `supabase/tests/rls.test.ts`.
+- The Supabase project is SHARED with other apps. Everything in the database
+  is prefixed: `pphh_` tables, indexes and policies, the `pphh_private`
+  schema, the `pphh-disc-photos` bucket. Never create unprefixed objects,
+  install extensions, or run statements that touch the whole `public`
+  schema. In code, tables keep short names; `dbTable()` in the Supabase
+  adapter adds the prefix. New tables must also revoke anon access.
 - Never put secrets, real data, or personal info (names, emails) in the repo.
 - Images are compressed in the browser before upload (about 1200px long edge,
   WebP with JPEG fallback, about 150 KB) plus a thumbnail.

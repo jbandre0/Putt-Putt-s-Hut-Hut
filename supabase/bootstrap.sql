@@ -25,17 +25,17 @@ begin
   if owner_id is null then raise exception 'No auth user with email %', owner_email; end if;
   if partner_id is null then raise exception 'No auth user with email %', partner_email; end if;
 
-  if exists (select 1 from public.household_members where user_id in (owner_id, partner_id)) then
+  if exists (select 1 from public.pphh_household_members where user_id in (owner_id, partner_id)) then
     raise exception 'One of these users already belongs to a household. Nothing changed.';
   end if;
 
-  insert into public.households (name) values ('Putt Putt''s Hut Hut') returning id into hid;
+  insert into public.pphh_households (name) values ('Putt Putt''s Hut Hut') returning id into hid;
 
-  insert into public.household_members (household_id, user_id, role, display_name) values
+  insert into public.pphh_household_members (household_id, user_id, role, display_name) values
     (hid, owner_id, 'owner', owner_name),
     (hid, partner_id, 'editor', partner_name);
 
-  insert into public.household_settings (household_id, summary_card_name, welcome_note)
+  insert into public.pphh_household_settings (household_id, summary_card_name, welcome_note)
   values (hid, 'The ' || partner_name || ' Rundown', welcome);
 
   raise notice 'Household % created.', hid;

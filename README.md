@@ -55,19 +55,25 @@ public/brand/   Logo badge and app icons
 
 ## Connecting Supabase (one-time setup)
 
-1. **Create the project.** At supabase.com, create a free project. Note the
-   Project URL and the anon (or "publishable") key under Project Settings >
-   API. Never copy the service role (or "secret") key anywhere in this repo.
+This app shares a Supabase project with other apps. Everything it creates is
+prefixed (`pphh_` tables, the `pphh_private` schema, the `pphh-disc-photos`
+bucket) and it never changes anything else in the project.
+
+1. **Open the project.** Note the Project URL and the anon (or "publishable")
+   key under Project Settings > API. Never copy the service role (or
+   "secret") key anywhere in this repo.
 2. **Run the migrations.** In the SQL Editor, paste and run each file in
-   `supabase/migrations/` in order: `0001`, `0002`, `0003`, `0004`.
+   `supabase/migrations/` in order: `0001` through `0005`.
 3. **Create the users.** Authentication > Users > Add user > Create new user.
    Use email and password, and tick "Auto Confirm User". Create the two
    household members plus one throwaway "outsider" account for testing.
-4. **Close signups.** Authentication > Sign In / Providers: turn off "Allow
-   new users to sign up". Keep the Email provider enabled.
-5. **Set URLs.** Authentication > URL Configuration: Site URL is the Pages URL
-   (for example `https://<user>.github.io/putt-putts-hut-hut/`). Add
-   `http://localhost:5173` to Redirect URLs.
+4. **Signups: leave as your other apps need them.** The sign-up switch is
+   project-wide. If the other apps need open signup, leave it on: anyone who
+   signs up is not in this app's household and sees nothing (tested). If no
+   app needs it, turn it off (Authentication > Sign In / Providers).
+5. **URLs.** No change needed: this app signs in with email and password, so
+   it never uses the Site URL or redirect links. Leave them set for the other
+   apps.
 6. **Create the household.** Open `supabase/bootstrap.sql` in the SQL Editor,
    fill in the emails and first names (in the editor only, not in the repo),
    and run it once.

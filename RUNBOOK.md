@@ -9,7 +9,7 @@ those into Supabase's SQL Editor.
 | Piece | Where | Cost |
 |---|---|---|
 | The app (web pages) | GitHub Pages, public repo `putt-putts-hut-hut` | Free |
-| Data, sign-in, photos | Supabase free project | Free (500 MB database, 1 GB photos) |
+| Data, sign-in, photos | Supabase free project, shared with other apps (this app's parts are all prefixed `pphh`) | Free (500 MB database, 1 GB storage, shared) |
 | Nightly backup + keep-alive | Private repo `pphh-backups` (GitHub Actions) | Free |
 
 Pushing to `main` in the app repo deploys automatically (Actions tab, "Test
@@ -37,8 +37,8 @@ and deploy"). The backup repo runs by itself every night.
 
 **Everything (the Supabase project is gone).**
 
-1. Create a new Supabase project and follow README.md, "Connecting Supabase"
-   (migrations, users, bootstrap.sql).
+1. In a Supabase project (the shared one, or a new one), follow README.md,
+   "Connecting Supabase" (migrations, users, bootstrap.sql).
 2. Update the app repo's Actions variables (`VITE_SUPABASE_URL`,
    `VITE_SUPABASE_ANON_KEY`) and the backup repo's secrets to the new project.
    Re-run "Test and deploy" (Actions > Run workflow).
@@ -99,7 +99,7 @@ where email = 'PERSON@EXAMPLE.COM';
 `viewer`. Viewers see everything and change nothing.
 
 ```sql
-update public.household_members
+update public.pphh_household_members
 set role = 'viewer'
 where user_id = (select id from auth.users where email = 'PERSON@EXAMPLE.COM');
 ```
@@ -108,21 +108,23 @@ where user_id = (select id from auth.users where email = 'PERSON@EXAMPLE.COM');
 Auto Confirm), then:
 
 ```sql
-insert into public.household_members (household_id, user_id, role, display_name)
+insert into public.pphh_household_members (household_id, user_id, role, display_name)
 select m.household_id, u.id, 'editor', 'FIRST NAME'
-from public.household_members m, auth.users u
+from public.pphh_household_members m, auth.users u
 where m.role = 'owner' and u.email = 'NEW@EXAMPLE.COM'
 limit 1;
 ```
 
-Keep signups turned off (Authentication > Sign In / Providers > "Allow new
-users to sign up" off) so nobody else can make an account.
+The project is shared, so the sign-up switch belongs to all the apps. Someone
+who signs up through another app is not in this household and sees nothing
+here.
 
 ## Space
 
-Supabase > Project > Usage shows database and storage. Photos are shrunk to
-about 160 KB each, so 1 GB holds roughly 6,000 photos. The database will stay
-far under 500 MB for years.
+Supabase > Project > Usage shows database and storage, for all the apps in
+the project together. Photos are shrunk to about 160 KB each, so 1 GB holds
+roughly 6,000 photos. This app's database use will stay far under 500 MB for
+years.
 
 ## The app on the phone
 

@@ -32,7 +32,7 @@ async function loadSupabaseSession(): Promise<AuthState> {
   if (!user) return { status: 'signed-out' }
   let m: { household_id: string; role: Role; display_name: string | null } | null = null
   try {
-    const res = await sb.from('household_members').select('household_id, role, display_name').eq('user_id', user.id).limit(1).maybeSingle()
+    const res = await sb.from('pphh_household_members').select('household_id, role, display_name').eq('user_id', user.id).limit(1).maybeSingle()
     if (res.error) throw new Error(res.error.message)
     m = res.data as typeof m
   } catch (e) {

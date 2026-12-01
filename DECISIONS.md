@@ -417,3 +417,29 @@ checked.
 - `npm audit` reports 4 moderate issues in a build-time dependency of the PWA
   plugin (minimatch via workbox-build). Nothing from it ships to the phone.
 - Offline editing (queued writes with conflict handling) is not built.
+
+## Shared Supabase project (2026-12-01)
+
+**D71. The app shares a Supabase project with other apps, using prefixes.**
+Every table, index, policy and trigger is `pphh_`; helper functions are in a
+`pphh_private` schema; the bucket is `pphh-disc-photos`. In code, tables keep
+short names and the Supabase adapter (`dbTable()`) and backup script add the
+prefix, so on-device mode and the backup bundle format are unchanged.
+
+**D72. Nothing project-wide.** The anon revoke now loops over `pphh_` tables
+only (the original `revoke ... on all tables in schema public` would have
+broken the other apps). The `pgcrypto` line was removed: it is not needed
+(`gen_random_uuid()` is built in) and could have installed functions into the
+shared public schema. A test creates a stand-in for another app's table and
+function, runs every migration, and checks they are untouched, that anon
+lost access only to `pphh_` tables, and that nothing unprefixed was created.
+
+**D73. Sign-up and redirect settings belong to all apps.** The brief's
+"signups off" is no longer this app's call. Safety does not depend on it:
+anyone who signs up elsewhere is not a household member and sees nothing
+(tested). This app uses email and password, so it needs no redirect URLs.
+
+**D74. Shared limits and keys.** Storage (1 GB) and database (500 MB) are
+shared with the other apps; the owner expects them to fit. The backup repo's
+service key can read the whole project, though the script only reads this
+app's tables and bucket.

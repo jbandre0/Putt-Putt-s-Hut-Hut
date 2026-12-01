@@ -15,7 +15,9 @@ These files go in a **separate, private** GitHub repo (for example
    Actions > New repository secret. Add two secrets:
    - `SUPABASE_URL`: the project URL (Supabase: Project Settings > API).
    - `SUPABASE_SERVICE_KEY`: the **service_role** key (or the new "secret"
-     key). This key can read everything, which is why it only lives here.
+     key). This key can read everything in the project, including the other
+     apps that share it, which is why it only lives here. The script itself
+     only reads this app's `pphh_` tables and `pphh-disc-photos` bucket.
 5. Actions tab > Nightly backup > Run workflow. It should finish green in a
    minute or two and commit `data/` and `photos/`.
 

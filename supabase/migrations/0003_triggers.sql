@@ -4,7 +4,7 @@
 --   * every write to app data lands in audit_log
 --   * a household always keeps at least one owner
 
-create or replace function private.touch_versioned()
+create or replace function pphh_private.touch_versioned()
 returns trigger language plpgsql set search_path = ''
 as $$
 begin
@@ -17,7 +17,7 @@ begin
 end;
 $$;
 
-create or replace function private.touch_updated_at()
+create or replace function pphh_private.touch_updated_at()
 returns trigger language plpgsql set search_path = ''
 as $$
 begin
@@ -26,7 +26,7 @@ begin
 end;
 $$;
 
-create or replace function private.write_audit()
+create or replace function pphh_private.write_audit()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -52,11 +52,11 @@ begin
     return null;
   end if;
   -- Household itself is being deleted (cascade): nothing to log against.
-  if not exists (select 1 from public.households h where h.id = (rec->>'household_id')::uuid) then
+  if not exists (select 1 from public.pphh_households h where h.id = (rec->>'household_id')::uuid) then
     return null;
   end if;
 
-  insert into public.audit_log (household_id, table_name, row_id, action, actor, before, after)
+  insert into public.pphh_audit_log (household_id, table_name, row_id, action, actor, before, after)
   values (
     (rec->>'household_id')::uuid,
     tg_table_name,
@@ -70,17 +70,17 @@ begin
 end;
 $$;
 
-create or replace function private.keep_one_owner()
+create or replace function pphh_private.keep_one_owner()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
 begin
   if old.role = 'owner' and (tg_op = 'DELETE' or new.role <> 'owner') then
     -- Deleting the whole household (cascade) is allowed.
-    if not exists (select 1 from public.households h where h.id = old.household_id) then
+    if not exists (select 1 from public.pphh_households h where h.id = old.household_id) then
       return case when tg_op = 'DELETE' then old else new end;
     end if;
     if not exists (
-      select 1 from public.household_members m
+      select 1 from public.pphh_household_members m
       where m.household_id = old.household_id and m.role = 'owner' and m.user_id <> old.user_id
     ) then
       raise exception 'A household must keep at least one owner';
@@ -92,30 +92,30 @@ $$;
 
 -- Wire up -------------------------------------------------------------------
 
-create trigger households_touch before update on public.households
-  for each row execute function private.touch_updated_at();
+create trigger households_touch before update on public.pphh_households
+  for each row execute function pphh_private.touch_updated_at();
 
-create trigger household_members_touch before update on public.household_members
-  for each row execute function private.touch_updated_at();
-create trigger household_members_owner_guard before update or delete on public.household_members
-  for each row execute function private.keep_one_owner();
-create trigger household_members_audit after insert or update or delete on public.household_members
-  for each row execute function private.write_audit();
+create trigger household_members_touch before update on public.pphh_household_members
+  for each row execute function pphh_private.touch_updated_at();
+create trigger household_members_owner_guard before update or delete on public.pphh_household_members
+  for each row execute function pphh_private.keep_one_owner();
+create trigger household_members_audit after insert or update or delete on public.pphh_household_members
+  for each row execute function pphh_private.write_audit();
 
 do $$
 declare
   t text;
 begin
   foreach t in array array[
-    'household_settings', 'locations', 'platforms', 'mold_catalog', 'discs', 'disc_condition_log',
-    'bags', 'bag_slots', 'transactions', 'transaction_discs', 'wishlist_items',
-    'inventory_audits', 'inventory_audit_items', 'saved_views'
+    'pphh_household_settings', 'pphh_locations', 'pphh_platforms', 'pphh_mold_catalog', 'pphh_discs', 'pphh_disc_condition_log',
+    'pphh_bags', 'pphh_bag_slots', 'pphh_transactions', 'pphh_transaction_discs', 'pphh_wishlist_items',
+    'pphh_inventory_audits', 'pphh_inventory_audit_items', 'pphh_saved_views'
   ] loop
     execute format(
-      'create trigger %I before update on public.%I for each row execute function private.touch_versioned()',
+      'create trigger %I before update on public.%I for each row execute function pphh_private.touch_versioned()',
       t || '_touch', t);
     execute format(
-      'create trigger %I after insert or update or delete on public.%I for each row execute function private.write_audit()',
+      'create trigger %I after insert or update or delete on public.%I for each row execute function pphh_private.write_audit()',
       t || '_audit', t);
   end loop;
 end;
