@@ -8,14 +8,13 @@ those into Supabase's SQL Editor.
 
 | Piece | Where | Cost |
 |---|---|---|
-| The app (web pages) | GitHub Pages, public repo `Putt-Putt-s-Hut-Hut` | Free |
+| The app (web pages) | GitHub Pages, public repo `pphh` | Free |
 | Data, sign-in, photos | Supabase free project, shared with other apps (this app's parts are all prefixed `pphh`) | Free (500 MB database, 1 GB storage, shared) |
 | Nightly backup + keep-alive | Private repo `pphh-backups` (GitHub Actions) | Free |
 
-The app's address is https://jbandre0.github.io/Putt-Putt-s-Hut-Hut/ and
-**capital letters matter**: the same address in all lowercase shows a
-"404" page. Always send the link exactly as written here, or tell people to
-open it once and use Add to Home Screen.
+The app's address is https://jbandre0.github.io/pphh/ (all lowercase, built
+from the repo's name: renaming the repo changes the address, and the old one
+stops working). Tell people to open it once and use Add to Home Screen.
 
 Pushing to `main` in the app repo deploys automatically (Actions tab, "Test
 and deploy"). The backup repo runs by itself every night.

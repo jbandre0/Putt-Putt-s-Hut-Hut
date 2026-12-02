@@ -462,3 +462,13 @@ now starts with no grants, 13 tests failed until 0006 existed, and a new test
 asserts the exact privileges per table. Tests that expected "0 rows affected"
 for a hard delete now expect "permission denied", which is a stronger
 guarantee.
+
+## Short address (2026-12-02)
+
+**D77. The repo is named `pphh`.** GitHub builds the Pages address from the
+repo name, the path is case-sensitive, and the original name needed capital
+letters to open. The app is now at https://jbandre0.github.io/pphh/. The
+deploy workflow sets the base path from the repo name, so it adapted without
+code changes; Actions variables and the Pages setting carried over. The old
+address stopped working (GitHub Pages does not redirect). The backup repo
+template still suggests `pphh-backups`.

@@ -1,6 +1,6 @@
 # Putt Putt's Hut Hut
 
-Live site: https://jbandre0.github.io/Putt-Putt-s-Hut-Hut/
+Live site: https://jbandre0.github.io/pphh/
 
 A mobile-first web app for a disc golf collection, bags, and a disc flipping
 business. Static site on GitHub Pages, data in Supabase (Postgres, Auth,
