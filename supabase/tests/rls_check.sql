@@ -25,12 +25,28 @@ declare
   failures int := 0;
   report text := '';
 begin
-  select id into owner_id from auth.users where lower(email) = lower(owner_email);
-  select id into partner_id from auth.users where lower(email) = lower(partner_email);
-  select id into outsider_id from auth.users where lower(email) = lower(outsider_email);
+  -- Stray spaces around an email are ignored; capital letters do not matter.
+  select id into owner_id from auth.users where lower(email) = lower(btrim(owner_email));
+  select id into partner_id from auth.users where lower(email) = lower(btrim(partner_email));
+  select id into outsider_id from auth.users where lower(email) = lower(btrim(outsider_email));
+  if owner_id is null then
+    raise exception 'No user found for the OWNER email "%". Compare it with Authentication > Users (typo? placeholder left in?).', owner_email;
+  end if;
+  if partner_id is null then
+    raise exception 'No user found for the PARTNER email "%". Compare it with Authentication > Users (typo? placeholder left in?).', partner_email;
+  end if;
+  if outsider_id is null then
+    raise exception 'No user found for the OUTSIDER email "%". It must be an account that exists in THIS Supabase project (Authentication > Users) and is not Brian or Aubrey. Create a throwaway one there if needed.', outsider_email;
+  end if;
   select household_id into hid from public.pphh_household_members where user_id = owner_id;
-  if owner_id is null or partner_id is null or outsider_id is null or hid is null then
-    raise exception 'Fill in all three emails (in single quotes) and run bootstrap.sql first';
+  if hid is null then
+    raise exception 'The owner email has no household yet. Run bootstrap.sql first.';
+  end if;
+  if not exists (select 1 from public.pphh_household_members where user_id = partner_id and household_id = hid) then
+    raise exception 'The partner is not in the owner''s household. Check the PARTNER email.';
+  end if;
+  if exists (select 1 from public.pphh_household_members where user_id = outsider_id) then
+    raise exception 'The OUTSIDER email belongs to a household member. Use an account that is NOT in the household.';
   end if;
 
   -- A test disc written as the owner
