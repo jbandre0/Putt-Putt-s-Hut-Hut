@@ -486,3 +486,25 @@ returns to its default when the box is emptied or a new disc starts. Range
 checks still apply (fade -1 to 6, turn -6 to 2). Used in the disc form, Quick
 add, and custom molds; speed and glide are never negative so they are
 unchanged. Flight fields are two across on phones to leave room.
+
+## Offline copy fixes (2026-12-02)
+
+**D79. Cache lifetime was silently 1 millisecond.** `gcTime` was set to 30
+days (2.59 billion ms), above the longest delay a browser timer accepts
+(2.147 billion ms, about 24.8 days). Timers over that limit fire immediately,
+so data was removed from the cache as soon as no screen was showing it, and
+the offline copy (saved from that cache) only held what the last screen
+used. Found when a disc added earlier was missing when opening offline.
+`gcTime` is now Infinity (`src/data/queryClient.ts`); the offline copy still
+expires after 30 days. Tests assert the setting is usable, that the saved
+copy keeps data after leaving a screen, and that the old setting loses it.
+
+**D80. Opening offline an hour or more after last use showed the sign-in
+screen.** The sign-in library refreshes an expired session, and when that
+fails for lack of a connection it reports "nobody signed in". The app now
+falls back to the user saved by the library (when the phone is offline or the
+refresh failed with a network error), so the saved data and household load.
+It only identifies the person: requests need a valid session again once
+online, and the library refreshes it then. Sessions older than the 30 day
+offline window are ignored. Not testable against real Supabase from here, so
+the parsing is unit tested and the phone test is the proof.

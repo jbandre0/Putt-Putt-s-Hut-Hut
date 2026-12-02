@@ -1,6 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { CACHE_MAX_AGE, persister, shouldPersist } from '../data/offline'
+import { createAppQueryClient } from '../data/queryClient'
 import { hasSupabase } from '../data/supabaseClient'
 import { UpdatePrompt } from '../ui/UpdatePrompt'
 import { lazy, useEffect, useState } from 'react'
@@ -42,17 +43,7 @@ const BusinessSettings = lazy(() => import('../pages/settings/BusinessSettings')
 const Locations = lazy(() => import('../pages/settings/Locations').then((m) => ({ default: m.Locations })))
 const Wishlist = lazy(() => import('../pages/Wishlist').then((m) => ({ default: m.Wishlist })))
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 30_000,
-      // Keep data around long enough for the offline copy to be useful
-      gcTime: CACHE_MAX_AGE,
-      retry: 1,
-      refetchOnWindowFocus: true,
-    },
-  },
-})
+const queryClient = createAppQueryClient()
 
 // HashRouter keeps deep links working on GitHub Pages (no server rewrites).
 const router = createHashRouter([

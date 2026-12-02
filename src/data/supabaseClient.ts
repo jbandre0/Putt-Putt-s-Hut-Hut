@@ -3,6 +3,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
+/** Where the signed-in session is kept in this browser. */
+export const AUTH_STORAGE_KEY = 'pphh.auth'
+
 /** True when a Supabase project is configured. Otherwise the app runs on-device. */
 export const hasSupabase = Boolean(url && anonKey)
 
@@ -19,7 +22,7 @@ export function getSupabase(): Promise<SupabaseClient> {
         // Email + password only. No tokens arrive in the URL, which keeps
         // HashRouter and the iPhone home-screen app happy.
         detectSessionInUrl: false,
-        storageKey: 'pphh.auth',
+        storageKey: AUTH_STORAGE_KEY,
       },
     }),
   )

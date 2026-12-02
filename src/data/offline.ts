@@ -89,3 +89,29 @@ export function forgetMembership(): void {
     // ignore
   }
 }
+
+// ------------------------------------------------ session when offline
+
+/**
+ * The sign-in library treats an expired session as "signed out" when it cannot
+ * refresh it, which is exactly what happens opening the app with no signal an
+ * hour or more after last use. This reads who was signed in from what the
+ * library saved, so the saved data can still be shown. It only identifies the
+ * person; every request still needs a valid session once back online, and the
+ * library refreshes it then.
+ *
+ * Takes the raw saved text, returns null for anything unusable or older than
+ * the offline copy is kept.
+ */
+export function parseStoredUser(raw: string | null, now: number = Date.now()): { id: string; email: string | null } | null {
+  if (!raw) return null
+  try {
+    const s = JSON.parse(raw) as { user?: { id?: unknown; email?: unknown }; refresh_token?: unknown; expires_at?: unknown }
+    const id = s.user?.id
+    if (typeof id !== 'string' || !id || typeof s.refresh_token !== 'string' || !s.refresh_token) return null
+    if (typeof s.expires_at === 'number' && now - s.expires_at * 1000 > CACHE_MAX_AGE) return null
+    return { id, email: typeof s.user?.email === 'string' ? s.user.email : null }
+  } catch {
+    return null
+  }
+}

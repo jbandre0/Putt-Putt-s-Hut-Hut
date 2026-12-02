@@ -5,8 +5,8 @@ import type { Role } from '../domain/types'
 import type { DataAdapter, Session } from './adapter'
 import { LocalAdapter } from './localAdapter'
 import { SupabaseAdapter } from './supabaseAdapter'
-import { getSupabase, hasSupabase } from './supabaseClient'
-import { clearPersistedCache, forgetMembership, recallMembership, rememberMembership, useOnline } from './offline'
+import { AUTH_STORAGE_KEY, getSupabase, hasSupabase } from './supabaseClient'
+import { clearPersistedCache, forgetMembership, parseStoredUser, recallMembership, rememberMembership, useOnline } from './offline'
 
 type AuthState =
   | { status: 'loading' }
@@ -27,8 +27,19 @@ const DataContext = createContext<DataContextValue | null>(null)
 
 async function loadSupabaseSession(): Promise<AuthState> {
   const sb = await getSupabase()
-  const { data } = await sb.auth.getSession()
-  const user = data.session?.user
+  const { data, error: sessionError } = await sb.auth.getSession()
+  let user: { id: string; email: string | null } | null = data.session?.user
+    ? { id: data.session.user.id, email: data.session.user.email ?? null }
+    : null
+  if (!user && (!navigator.onLine || sessionError?.name === 'AuthRetryableFetchError')) {
+    // No connection, so an expired session cannot be refreshed and the library
+    // reports nobody signed in. Use who was signed in last time.
+    try {
+      user = parseStoredUser(localStorage.getItem(AUTH_STORAGE_KEY))
+    } catch {
+      user = null
+    }
+  }
   if (!user) return { status: 'signed-out' }
   let m: { household_id: string; role: Role; display_name: string | null } | null = null
   try {
@@ -42,11 +53,11 @@ async function loadSupabaseSession(): Promise<AuthState> {
     if (!cached) return { status: 'error', message: navigator.onLine ? String((e as Error).message) : "You're offline and this phone hasn't loaded the app before. Connect once, then it works offline." }
     m = { household_id: cached.householdId, role: cached.role, display_name: cached.displayName }
   }
-  if (!m) return { status: 'no-household', email: user.email ?? null }
+  if (!m) return { status: 'no-household', email: user.email }
   rememberMembership({ userId: user.id, householdId: m.household_id, role: m.role, displayName: m.display_name })
   const session: Session = {
     userId: user.id,
-    email: user.email ?? null,
+    email: user.email,
     householdId: m.household_id,
     role: m.role,
     displayName: m.display_name ?? null,
