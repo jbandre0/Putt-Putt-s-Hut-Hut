@@ -22,6 +22,7 @@ import {
   type PhotoStore,
 } from './adapter'
 import { planImport } from './importPlan'
+import { deleteCachedPhotos, getCachedPhoto, putCachedPhoto } from './photoCache'
 
 export const PHOTO_BUCKET = 'pphh-disc-photos'
 
@@ -50,6 +51,14 @@ export class SupabaseAdapter implements DataAdapter {
   readonly kind = 'supabase' as const
   readonly photos: PhotoStore
   private signed = new Map<string, { url: string; expires: number }>()
+  /** Saved pictures shown as local blob links, so no network is involved. */
+  private local = new Map<string, string>()
+
+  private showLocal(path: string, blob: Blob): string {
+    const url = URL.createObjectURL(blob)
+    this.local.set(path, url)
+    return url
+  }
 
   constructor(
     private sb: SupabaseClient,
@@ -61,19 +70,48 @@ export class SupabaseAdapter implements DataAdapter {
           .from(PHOTO_BUCKET)
           .upload(path, blob, { contentType: blob.type || 'image/webp', upsert: true, cacheControl: '31536000' })
         fail(error, 'Photo upload failed')
+        // A photo just taken is available offline right away
+        await putCachedPhoto(path, blob).catch(() => undefined)
       },
       url: async (path) => {
+        const shown = this.local.get(path)
+        if (shown) return shown
+        const saved = await getCachedPhoto(path).catch(() => undefined)
+        if (saved) return this.showLocal(path, saved)
+
         const hit = this.signed.get(path)
-        if (hit && hit.expires > Date.now() + 60_000) return hit.url
-        const { data, error } = await this.sb.storage.from(PHOTO_BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS)
-        fail(error, 'Could not load photo')
-        this.signed.set(path, { url: data!.signedUrl, expires: Date.now() + SIGNED_URL_SECONDS * 1000 })
-        return data!.signedUrl
+        let signedUrl = hit && hit.expires > Date.now() + 60_000 ? hit.url : null
+        if (!signedUrl) {
+          const { data, error } = await this.sb.storage.from(PHOTO_BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS)
+          fail(error, 'Could not load photo')
+          signedUrl = data!.signedUrl
+          this.signed.set(path, { url: signedUrl, expires: Date.now() + SIGNED_URL_SECONDS * 1000 })
+        }
+        // Keep a copy for offline. If the download is refused for any reason,
+        // fall back to the link itself, which works exactly as before online.
+        try {
+          const res = await fetch(signedUrl)
+          if (res.ok) {
+            const blob = await res.blob()
+            await putCachedPhoto(path, blob).catch(() => undefined)
+            return this.showLocal(path, blob)
+          }
+        } catch {
+          // fall through
+        }
+        return signedUrl
       },
       remove: async (paths) => {
         if (paths.length === 0) return
         const { error } = await this.sb.storage.from(PHOTO_BUCKET).remove(paths)
         fail(error, 'Photo delete failed')
+        await deleteCachedPhotos(paths).catch(() => undefined)
+        for (const p of paths) {
+          const u = this.local.get(p)
+          if (u) URL.revokeObjectURL(u)
+          this.local.delete(p)
+          this.signed.delete(p)
+        }
       },
     }
   }

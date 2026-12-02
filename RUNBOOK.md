@@ -137,4 +137,6 @@ years.
   a Reload button.
 - With no signal it shows the data it saved last time, read only, with a
   banner saying so. Editing comes back the moment it is online.
-- Signing out clears the saved copy on that phone.
+- Photos the phone has shown are saved on it too (separate from the data
+  copy), so they still appear offline. A photo never opened online is not.
+- Signing out clears the saved copy and saved photos on that phone.

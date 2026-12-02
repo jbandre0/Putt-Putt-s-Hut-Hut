@@ -66,8 +66,9 @@ one, tap **Found it**: it lands in the collection with what you paid.
 
 ## Good to know
 
-- **No signal?** It still shows everything it saw last time. Changes wait
-  until you're back online.
+- **No signal?** It still shows everything it saw last time, including the
+  photos you've looked at on that phone (open a disc's photos once while
+  online and they're saved). Changes wait until you're back online.
 - **New version?** A message offers a **Reload**.
 - **Backups** run every night by themselves. You can also save a copy any
   time in Settings, Backup.

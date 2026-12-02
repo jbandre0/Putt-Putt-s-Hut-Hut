@@ -508,3 +508,17 @@ It only identifies the person: requests need a valid session again once
 online, and the library refreshes it then. Sessions older than the 30 day
 offline window are ignored. Not testable against real Supabase from here, so
 the parsing is unit tested and the phone test is the proof.
+
+**D81. Photos viewed on a phone are kept for offline.** Photos load through
+private links that expire after an hour, which cannot be saved, so offline the
+disc showed but its photo said "unavailable". The Supabase photo store now
+downloads the picture the first time it is shown and keeps it in IndexedDB
+(`src/data/photoCache.ts`, own database `pphh-photos`); later views, including
+offline, use the saved copy with no network. Photo paths are unique and never
+change, so a saved copy is always right. A just-uploaded photo is saved at
+upload, deleting a photo deletes its copy, and signing out clears them. If the
+download is refused (for example a browser restriction), it falls back to the
+plain link as before. Only photos actually viewed are saved, not the whole
+library. Needs the live phone to prove the download works against Supabase
+storage's cross-origin rules; the fallback keeps online behavior unchanged
+either way.

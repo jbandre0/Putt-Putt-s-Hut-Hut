@@ -6,6 +6,7 @@ import type { DataAdapter, Session } from './adapter'
 import { LocalAdapter } from './localAdapter'
 import { SupabaseAdapter } from './supabaseAdapter'
 import { AUTH_STORAGE_KEY, getSupabase, hasSupabase } from './supabaseClient'
+import { clearPhotoCache } from './photoCache'
 import { clearPersistedCache, forgetMembership, parseStoredUser, recallMembership, rememberMembership, useOnline } from './offline'
 
 type AuthState =
@@ -126,6 +127,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (hasSupabase) {
       forgetMembership()
       await clearPersistedCache()
+      await clearPhotoCache().catch(() => undefined)
       await (await getSupabase()).auth.signOut()
     }
   }, [])
