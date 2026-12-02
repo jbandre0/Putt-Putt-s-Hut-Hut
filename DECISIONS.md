@@ -443,3 +443,22 @@ anyone who signs up elsewhere is not a household member and sees nothing
 shared with the other apps; the owner expects them to fit. The backup repo's
 service key can read the whole project, though the script only reads this
 app's tables and bucket.
+
+## Table grants (2026-12-02)
+
+**D75. Explicit table grants (migration 0006).** The first live security
+check failed with "permission denied for table pphh_discs": this Supabase
+project does not grant new tables to the API roles automatically (newer
+projects changed this default). Row Level Security only chooses rows; the
+role needs the table privilege first. Migration 0006 grants the signed-in
+role exactly what each table's policies allow (no DELETE except household
+members, audit log read only, nothing for signed-out visitors) and grants the
+backup key's role access to this app's tables. It is safe to run twice and
+only touches `pphh_` tables.
+
+**D76. The test database no longer grants automatically.** The embedded test
+setup used to copy the old automatic-grant behavior, which hid this bug. It
+now starts with no grants, 13 tests failed until 0006 existed, and a new test
+asserts the exact privileges per table. Tests that expected "0 rows affected"
+for a hard delete now expect "permission denied", which is a stronger
+guarantee.

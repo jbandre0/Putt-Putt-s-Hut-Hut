@@ -42,7 +42,9 @@ Vitest, PGlite for RLS tests. Deployed to GitHub Pages by
   schema, the `pphh-disc-photos` bucket. Never create unprefixed objects,
   install extensions, or run statements that touch the whole `public`
   schema. In code, tables keep short names; `dbTable()` in the Supabase
-  adapter adds the prefix. New tables must also revoke anon access.
+  adapter adds the prefix. New tables must also revoke anon access and get
+  explicit grants (exactly what their policies allow) in a new migration:
+  newer Supabase projects do not grant tables to the API roles by default.
 - Never put secrets, real data, or personal info (names, emails) in the repo.
 - Images are compressed in the browser before upload (about 1200px long edge,
   WebP with JPEG fallback, about 150 KB) plus a thumbnail.

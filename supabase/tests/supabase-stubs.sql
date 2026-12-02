@@ -6,9 +6,10 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
 
--- Supabase grants new public tables to these roles by default.
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+-- Newer Supabase projects do NOT grant new public tables to these roles
+-- automatically, so neither do we: every table must be granted explicitly
+-- (see migration 0006). Older projects did grant everything by default, which
+-- is how a missing grant can go unnoticed.
 grant usage on schema public to anon, authenticated, service_role;
 
 create schema auth;

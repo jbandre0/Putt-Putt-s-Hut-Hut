@@ -13,7 +13,8 @@
 --     (tombstone), which also makes offline sync possible later.
 --   * version and updated_at are maintained by triggers (see 0003).
 --
--- Run order: 0001_schema, 0002_rls, 0003_triggers, 0004_storage, 0005_refund_credits.
+-- Run order: 0001_schema, 0002_rls, 0003_triggers, 0004_storage,
+-- 0005_refund_credits, 0006_grants.
 
 -- No extensions are created here: gen_random_uuid() is built into Postgres,
 -- and the project is shared, so nothing is installed into public.

@@ -64,6 +64,7 @@ beforeAll(async () => {
   // Pretend another app already lives in this shared project
   await db.exec(`
     create table public.transactions (id int primary key, note text);
+    grant select on public.transactions to anon;
     create schema private;
     create function private.is_member(x uuid) returns boolean language sql as 'select true';
   `)
@@ -111,6 +112,31 @@ describe('sharing the project with other apps', () => {
     expect(f.rows[0]!.v).toBe(true)
     const anonOnOurs = await db.query<{ ok: boolean }>(`select has_table_privilege('anon', 'public.pphh_discs', 'select') as ok`)
     expect(anonOnOurs.rows[0]!.ok).toBe(false)
+  })
+
+  it('grants the signed-in role exactly what the app needs and nothing more', async () => {
+    const r = await db.query<{ table_name: string; privs: string }>(`
+      select c.relname as table_name,
+             coalesce(string_agg(p.priv, ',' order by p.priv) filter (where has_table_privilege('authenticated', c.oid, p.priv)), '') as privs
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) as p(priv)
+      where n.nspname = 'public' and c.relkind = 'r' and c.relname like 'pphh\\_%'
+      group by c.relname order by c.relname`)
+    const got = Object.fromEntries(r.rows.map((x) => [x.table_name, x.privs]))
+    expect(Object.keys(got)).toHaveLength(17)
+    for (const [table, privs] of Object.entries(got)) {
+      if (table === 'pphh_audit_log') expect(privs, table).toBe('SELECT')
+      else if (table === 'pphh_households' || table === 'pphh_household_settings') expect(privs, table).toBe('SELECT,UPDATE')
+      else if (table === 'pphh_household_members') expect(privs, table).toBe('DELETE,INSERT,SELECT,UPDATE')
+      else expect(privs, table).toBe('INSERT,SELECT,UPDATE')
+    }
+    // Not signed in: nothing. Backup key: everything on our tables.
+    const anon = await db.query<{ n: number }>(`select count(*)::int n from pg_class c join pg_namespace s on s.oid = c.relnamespace
+      where s.nspname = 'public' and c.relname like 'pphh\\_%' and c.relkind = 'r' and has_table_privilege('anon', c.oid, 'SELECT')`)
+    expect(anon.rows[0]!.n).toBe(0)
+    const svc = await db.query<{ n: number }>(`select count(*)::int n from pg_class c join pg_namespace s on s.oid = c.relnamespace
+      where s.nspname = 'public' and c.relname like 'pphh\\_%' and c.relkind = 'r' and has_table_privilege('service_role', c.oid, 'SELECT')`)
+    expect(svc.rows[0]!.n).toBe(17)
   })
 
   it('uses its own photo bucket', async () => {
@@ -195,8 +221,7 @@ describe('roles inside a household', () => {
 
   it('nobody can hard delete app rows through the API', async () => {
     await as('owner', async () => {
-      const r = await db.query(`delete from pphh_discs where id = '${DISC_A}'`)
-      expect(r.affectedRows).toBe(0)
+      await expect(db.query(`delete from pphh_discs where id = '${DISC_A}'`)).rejects.toThrow(/permission denied/)
     })
     expect(await count(`select 1 from pphh_discs where id = '${DISC_A}'`)).toBe(1)
   })
@@ -240,9 +265,8 @@ describe('triggers', () => {
       expect(await count('select 1 from pphh_audit_log')).toBeGreaterThan(0)
       await expect(
         db.query(`insert into pphh_audit_log (household_id, table_name, action) values ('${H_A}', 'x', 'insert')`),
-      ).rejects.toThrow(/row-level security/)
-      const r = await db.query(`delete from pphh_audit_log`)
-      expect(r.affectedRows).toBe(0)
+      ).rejects.toThrow(/permission denied/)
+      await expect(db.query(`delete from pphh_audit_log`)).rejects.toThrow(/permission denied/)
     })
   })
 })

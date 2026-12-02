@@ -63,7 +63,8 @@ bucket) and it never changes anything else in the project.
    key under Project Settings > API. Never copy the service role (or
    "secret") key anywhere in this repo.
 2. **Run the migrations.** In the SQL Editor, paste and run each file in
-   `supabase/migrations/` in order: `0001` through `0005`.
+   `supabase/migrations/` in order: `0001` through `0006` (0006 gives the signed-in role access to the tables;
+   without it every request says "permission denied").
 3. **Create the users.** Authentication > Users > Add user > Create new user.
    Use email and password, and tick "Auto Confirm User". Create the two
    household members plus one throwaway "outsider" account for testing.
