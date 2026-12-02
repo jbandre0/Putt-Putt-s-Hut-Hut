@@ -76,10 +76,13 @@ bucket) and it never changes anything else in the project.
    apps.
 6. **Create the household.** Open `supabase/bootstrap.sql` in the SQL Editor,
    fill in the emails and first names (in the editor only, not in the repo),
-   and run it once.
+   and run it once. It prints nothing: "Success. No rows returned" means it
+   worked. To confirm, run `select * from pphh_household_members;`.
 7. **Check the security.** Run `supabase/tests/rls_check.sql` with the three
-   emails filled in. Every line should say PASS. It rolls back, so it leaves
-   nothing behind.
+   emails filled in (inside the single quotes). The Supabase editor hides
+   notices, so the report comes back as an error message on purpose: look
+   for seven PASS lines and "ALL CHECKS PASSED". The error also rolls back
+   the one temporary test disc, so nothing is left behind.
 8. **Local dev against Supabase.** Copy `.env.example` to `.env.local` and
    fill in the URL and anon key.
 
