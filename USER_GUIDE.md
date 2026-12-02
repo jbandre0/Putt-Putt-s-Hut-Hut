@@ -10,7 +10,9 @@ opens like an app from then on. Sign in with your email and password once.
 ## Get your discs in
 
 - **Quick add** (Collection, then **+**): type a few letters of the mold and
-  pick it. Brand, type and flight numbers fill in. Add the weight, press
+  pick it. Brand, type and flight numbers fill in. (If you type flight
+  numbers yourself: **Turn** starts as minus, so type 1.5 to get -1.5, and tap
+  the **−** button to switch it to plus.) Add the weight, press
   **Enter**, and the next one starts. Brand, plastic, location and keeper or
   flip carry over, so a shelf of the same thing goes fast.
 - **From photos**: snap a pile of discs. Each photo becomes a draft you finish

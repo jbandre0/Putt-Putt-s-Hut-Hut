@@ -472,3 +472,17 @@ deploy workflow sets the base path from the repo name, so it adapted without
 code changes; Actions variables and the Pages setting carried over. The old
 address stopped working (GitHub Pages does not redirect). The backup repo
 template still suggests `pphh-backups`.
+
+## Typing negative flight numbers on an iPhone (2026-12-02)
+
+**D78. Turn and fade get a sign button.** D19 claimed the iPhone number
+keyboard has a minus sign. It does not: neither the number nor the decimal
+pad has one, so turn (nearly always negative) could not be typed. Turn and
+fade (and "how it flies for you") now have a minus/plus button beside a
+digits-only box. Turn starts as minus, so typing 1.5 gives -1.5, and one tap
+flips it for the rare positive turn; fade starts as plus. Zero never shows a
+minus. A minus or plus typed on a computer keyboard also works. The button
+returns to its default when the box is emptied or a new disc starts. Range
+checks still apply (fade -1 to 6, turn -6 to 2). Used in the disc form, Quick
+add, and custom molds; speed and glide are never negative so they are
+unchanged. Flight fields are two across on phones to leave room.

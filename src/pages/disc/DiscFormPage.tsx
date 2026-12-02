@@ -10,6 +10,7 @@ import { discToForm, formToDraft, learnFromCollection, type DiscFormErrors, type
 import { facets } from '../../domain/filters'
 import { CONDITIONS, DISC_STATUSES, DISC_TYPES, type Disc, type LocationKind } from '../../domain/types'
 import { Field, FormSection, Segmented, TextField } from '../../ui/Form'
+import { SignedNumberInput } from '../../ui/SignedNumberInput'
 import { useToast } from '../../ui/Toast'
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -38,17 +39,28 @@ function FlightInputs({
     <div className="flight-inputs">
       {fields.map((f) => {
         const key = `${prefix}${f}` as keyof DiscFormValues
+        const signed = f === 'turn' || f === 'fade'
         return (
           <Field key={key} label={f[0]!.toUpperCase() + f.slice(1)} error={errors[key]} htmlFor={key}>
-            <input
-              id={key}
-              className="input input-num"
-              type="number"
-              step="0.5"
-              inputMode="decimal"
-              value={v[key] as string}
-              onChange={(e) => set(key, e.target.value)}
-            />
+            {signed ? (
+              <SignedNumberInput
+                id={key}
+                label={`${prefix ? 'Your ' : ''}${f}`}
+                value={v[key] as string}
+                onChange={(x) => set(key, x)}
+                defaultNegative={f === 'turn'}
+              />
+            ) : (
+              <input
+                id={key}
+                className="input input-num"
+                type="number"
+                step="0.5"
+                inputMode="decimal"
+                value={v[key] as string}
+                onChange={(e) => set(key, e.target.value)}
+              />
+            )}
           </Field>
         )
       })}

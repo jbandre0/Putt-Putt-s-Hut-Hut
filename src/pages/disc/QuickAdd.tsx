@@ -14,6 +14,7 @@ import { parseDollars } from '../../domain/money/format'
 import { CONDITIONS, DISC_TYPES, type Disc } from '../../domain/types'
 import { Field, Segmented, TextField } from '../../ui/Form'
 import { MoldCombobox } from '../../ui/MoldCombobox'
+import { SignedNumberInput } from '../../ui/SignedNumberInput'
 import { useToast } from '../../ui/Toast'
 
 const PREFS_KEY = 'pphh.quickadd'
@@ -200,19 +201,30 @@ export function QuickAdd() {
             onChange={(t) => set('type', values.type === t ? '' : t)}
           />
           <div className="flight-inputs" style={{ marginTop: 8 }}>
-            {(['speed', 'glide', 'turn', 'fade'] as const).map((k) => (
-              <input
-                key={k}
-                className="input input-num"
-                type="number"
-                step="0.5"
-                inputMode="decimal"
-                aria-label={k}
-                placeholder={k[0]!.toUpperCase() + k.slice(1)}
-                value={values[k]}
-                onChange={(e) => set(k, e.target.value)}
-              />
-            ))}
+            {(['speed', 'glide', 'turn', 'fade'] as const).map((k) =>
+              k === 'turn' || k === 'fade' ? (
+                <SignedNumberInput
+                  key={k}
+                  label={k}
+                  placeholder={k[0]!.toUpperCase() + k.slice(1)}
+                  value={values[k]}
+                  onChange={(x) => set(k, x)}
+                  defaultNegative={k === 'turn'}
+                />
+              ) : (
+                <input
+                  key={k}
+                  className="input input-num"
+                  type="number"
+                  step="0.5"
+                  inputMode="decimal"
+                  aria-label={k}
+                  placeholder={k[0]!.toUpperCase() + k.slice(1)}
+                  value={values[k]}
+                  onChange={(e) => set(k, e.target.value)}
+                />
+              ),
+            )}
           </div>
           {(['speed', 'glide', 'turn', 'fade'] as const).map((k) => errors[k] && <span key={k} className="error">{errors[k]}</span>)}
         </Field>

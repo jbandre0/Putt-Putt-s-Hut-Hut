@@ -12,6 +12,7 @@ import { flightLabel, TYPE_LABEL } from '../../domain/discs'
 import { DISC_TYPES, type DiscType, type MoldCatalogEntry } from '../../domain/types'
 import { EmptyState } from '../../ui/EmptyState'
 import { Field, TextField } from '../../ui/Form'
+import { SignedNumberInput } from '../../ui/SignedNumberInput'
 import { Sheet } from '../../ui/Sheet'
 import { useToast } from '../../ui/Toast'
 
@@ -59,15 +60,25 @@ function MoldEditor({ mold, onDone }: { mold: MoldCatalogEntry | 'new'; onDone: 
       <div className="flight-inputs">
         {['Speed', 'Glide', 'Turn', 'Fade'].map((label, i) => (
           <Field key={label} label={label} htmlFor={`mf-${i}`}>
-            <input
-              id={`mf-${i}`}
-              className="input input-num"
-              type="number"
-              step="0.5"
-              inputMode="decimal"
-              value={nums[i]}
-              onChange={(e) => setNums(nums.map((x, j) => (j === i ? e.target.value : x)))}
-            />
+            {i >= 2 ? (
+              <SignedNumberInput
+                id={`mf-${i}`}
+                label={label}
+                value={nums[i]!}
+                onChange={(x) => setNums(nums.map((n, j) => (j === i ? x : n)))}
+                defaultNegative={i === 2}
+              />
+            ) : (
+              <input
+                id={`mf-${i}`}
+                className="input input-num"
+                type="number"
+                step="0.5"
+                inputMode="decimal"
+                value={nums[i]}
+                onChange={(e) => setNums(nums.map((x, j) => (j === i ? e.target.value : x)))}
+              />
+            )}
           </Field>
         ))}
       </div>
