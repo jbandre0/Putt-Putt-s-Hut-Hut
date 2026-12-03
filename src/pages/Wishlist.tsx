@@ -6,6 +6,7 @@ import { useCanWrite, useReady } from '../data/DataProvider'
 import { useMoldIndex } from '../data/discOps'
 import { useRows } from '../data/hooks'
 import { saveMoney, useMoney, useMoneyRefresh } from '../data/money'
+import { brandOptions, plasticFits, plasticOptions, sameBrand } from '../domain/catalog/brandSuggest'
 import { findMold } from '../domain/catalog/suggest'
 import { draft, newId } from '../domain/defaults'
 import { centsToInput, formatCentsShort } from '../domain/money/format'
@@ -15,6 +16,7 @@ import { Field, Segmented } from '../ui/Form'
 import { Icon } from '../ui/Icon'
 import { MoldCombobox } from '../ui/MoldCombobox'
 import { Sheet } from '../ui/Sheet'
+import { SuggestInput } from '../ui/SuggestInput'
 import { useToast } from '../ui/Toast'
 import { cents, DateField, MoneyField, PlatformSelect, today, usePlatforms } from './business/parts'
 
@@ -31,6 +33,11 @@ function WishForm({ item, onDone }: { item: WishlistItem | 'new'; onDone: () => 
   const [target, setTarget] = useState(centsToInput(init?.target_price_cents))
   const [priority, setPriority] = useState<WishlistItem['priority']>(init?.priority ?? 'hunting')
   const [notes, setNotes] = useState(init?.notes ?? '')
+  const mine = useRows('discs').data ?? []
+  function chooseBrand(b: string) {
+    setBrand(b)
+    if (!plasticFits(b, plastic, mine)) setPlastic('')
+  }
   return (
     <form
       className="stack"
@@ -59,16 +66,12 @@ function WishForm({ item, onDone }: { item: WishlistItem | 'new'; onDone: () => 
         onChange={setMold}
         onPick={(s) => {
           setMold(s.mold)
-          if (s.manufacturer) setBrand(s.manufacturer)
+          if (s.manufacturer) chooseBrand(s.manufacturer)
         }}
       />
       <div className="form-grid">
-        <Field label="Brand" htmlFor="wbrand">
-          <input id="wbrand" className="input" value={brand} onChange={(e) => setBrand(e.target.value)} />
-        </Field>
-        <Field label="Plastic" htmlFor="wplastic">
-          <input id="wplastic" className="input" value={plastic} onChange={(e) => setPlastic(e.target.value)} placeholder="Any" />
-        </Field>
+        <SuggestInput label="Brand" value={brand} options={brandOptions(mine)} same={sameBrand} onChange={setBrand} onPick={chooseBrand} />
+        <SuggestInput label="Plastic" value={plastic} options={plasticOptions(brand, mine)} onChange={setPlastic} placeholder="Any" />
       </div>
       <MoneyField label="Would pay up to" value={target} onChange={setTarget} />
       <Field label="How badly">

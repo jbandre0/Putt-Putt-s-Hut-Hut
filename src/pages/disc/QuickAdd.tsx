@@ -5,16 +5,17 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useCanWrite, useReady } from '../../data/DataProvider'
 import { saveNewDiscs, undoAddedDiscs, useMoldIndex, useRefreshAfterBulk } from '../../data/discOps'
 import { useRows } from '../../data/hooks'
+import { brandOptions, plasticFits, plasticOptions, sameBrand } from '../../domain/catalog/brandSuggest'
 import { COLOR_PALETTE, hexForColorName } from '../../domain/colors'
 import { draft } from '../../domain/defaults'
 import { discToForm, formToDraft, type DiscFormErrors, type DiscFormValues } from '../../domain/discForm'
 import { CONDITION_LABEL, discSubtitle, discTitle, TYPE_LABEL } from '../../domain/discs'
-import { facets } from '../../domain/filters'
 import { parseDollars } from '../../domain/money/format'
 import { CONDITIONS, DISC_TYPES, type Disc } from '../../domain/types'
 import { Field, Segmented, TextField } from '../../ui/Form'
 import { MoldCombobox } from '../../ui/MoldCombobox'
 import { SignedNumberInput } from '../../ui/SignedNumberInput'
+import { SuggestInput } from '../../ui/SuggestInput'
 import { useToast } from '../../ui/Toast'
 
 const PREFS_KEY = 'pphh.quickadd'
@@ -77,12 +78,14 @@ export function QuickAdd() {
   const [busy, setBusy] = useState(false)
   const [added, setAdded] = useState<Disc[]>([])
 
-  const fac = useMemo(() => facets(discs.data ?? []), [discs.data])
+  const brands = useMemo(() => brandOptions(discs.data ?? []), [discs.data])
   if (!canWrite) return <p>You have view-only access, so adding is turned off.</p>
   if (likeId && discs.isLoading) return <p className="muted pulse">Loading...</p>
 
   const values = v ?? (likeSource ? likeDisc(likeSource) : blankFrom(loadPrefs()))
   const set = <K extends keyof DiscFormValues>(k: K, val: DiscFormValues[K]) => setV({ ...values, [k]: val })
+  const mine = discs.data ?? []
+  const keptPlastic = (brand: string) => (plasticFits(brand, values.plastic, mine) ? values.plastic : '')
 
   async function save(mode: 'next' | 'same') {
     const { draft: d, errors: errs } = formToDraft(values, draft('discs'))
@@ -158,14 +161,21 @@ export function QuickAdd() {
                 glide: s.glide == null ? '' : String(s.glide),
                 turn: s.turn == null ? '' : String(s.turn),
                 fade: s.fade == null ? '' : String(s.fade),
-                plastic: s.manufacturer?.toLowerCase() === values.manufacturer.toLowerCase() ? values.plastic : '',
+                plastic: keptPlastic(s.manufacturer ?? values.manufacturer),
               })
             }
           />
           {errors.mold && <span className="error">{errors.mold}</span>}
         </div>
-        <TextField label="Brand" value={values.manufacturer} onChange={(x) => set('manufacturer', x)} suggestions={fac.manufacturers} autoComplete="off" />
-        <TextField label="Plastic" value={values.plastic} onChange={(x) => set('plastic', x)} suggestions={fac.plastics} autoComplete="off" />
+        <SuggestInput
+          label="Brand"
+          value={values.manufacturer}
+          options={brands}
+          same={sameBrand}
+          onChange={(x) => set('manufacturer', x)}
+          onPick={(x) => setV({ ...values, manufacturer: x, plastic: keptPlastic(x) })}
+        />
+        <SuggestInput label="Plastic" value={values.plastic} options={plasticOptions(values.manufacturer, mine)} onChange={(x) => set('plastic', x)} />
         <TextField label="Weight (g)" value={values.weight_g} onChange={(x) => set('weight_g', x)} error={errors.weight_g} type="number" inputMode="numeric" />
         <TextField label="Paid ($)" value={paid} onChange={setPaid} error={errors.paid} inputMode="decimal" placeholder="Optional" />
 

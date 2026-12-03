@@ -11,7 +11,7 @@ export const SEED_PLASTICS: Record<string, string[]> = {
   Discmania: ['S-Line', 'C-Line', 'D-Line', 'Neo', 'Evolution'],
   'Dynamic Discs': ['Lucid', 'Fuzion', 'Classic', 'Prime', 'BioFuzion'],
   'Latitude 64': ['Opto', 'Gold', 'Retro', 'Zero Medium', 'Grand'],
-  Westside: ['VIP', 'Tournament', 'BT Medium'],
+  'Westside Discs': ['VIP', 'Tournament', 'BT Medium'],
   Prodigy: ['400', '500', '750', '300 Soft'],
   Gateway: ['Sure Grip', 'Eraser', 'Diamond'],
 }

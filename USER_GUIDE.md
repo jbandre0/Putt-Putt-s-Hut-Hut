@@ -15,6 +15,10 @@ opens like an app from then on. Sign in with your email and password once.
   the **−** button to switch it to plus.) Add the weight, press
   **Enter**, and the next one starts. Brand, plastic, location and keeper or
   flip carry over, so a shelf of the same thing goes fast.
+- **Brand and plastic**: tap the box to see the list (the ones you use most
+  come first, with a count), or type a couple of letters and pick. Choosing a
+  brand shows only its plastics. Something not on the list? Just type it; it
+  gets suggested next time.
 - **From photos**: snap a pile of discs. Each photo becomes a draft you finish
   later (the Collection shows a reminder).
 - **Paid something?** Type it in the **Paid** box when adding. That's what

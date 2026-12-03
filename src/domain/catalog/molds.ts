@@ -139,12 +139,12 @@ export const CATALOG: CatalogMold[] = [
   m('Latitude 64', 'Mercy', 'putter', 2, 3, 0, 1),
 
   // Westside
-  m('Westside', 'King', 'distance', 14, 5, -1, 2),
-  m('Westside', 'Queen', 'distance', 14, 5, -2, 2),
-  m('Westside', 'Hatchet', 'fairway', 9, 6, -2, 1),
-  m('Westside', 'Stag', 'fairway', 8, 4, -1, 2),
-  m('Westside', 'Warship', 'midrange', 5, 6, 0, 1),
-  m('Westside', 'Harp', 'putter', 4, 3, 0, 3),
+  m('Westside Discs', 'King', 'distance', 14, 5, -1, 2),
+  m('Westside Discs', 'Queen', 'distance', 14, 5, -2, 2),
+  m('Westside Discs', 'Hatchet', 'fairway', 9, 6, -2, 1),
+  m('Westside Discs', 'Stag', 'fairway', 8, 4, -1, 2),
+  m('Westside Discs', 'Warship', 'midrange', 5, 6, 0, 1),
+  m('Westside Discs', 'Harp', 'putter', 4, 3, 0, 3),
 
   // Prodigy
   m('Prodigy', 'D2', 'distance', 12, 5, -1, 3),

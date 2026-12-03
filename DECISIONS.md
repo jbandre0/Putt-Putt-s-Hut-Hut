@@ -530,6 +530,31 @@ the saved copy. The lookup now runs regardless (`src/data/photoQuery.ts`,
 "unavailable". Reproduced and verified in the browser by switching the app
 offline; tested, including a case that shows the old waiting behavior.
 
+## Brand and plastic lists (2026-12-03)
+
+**D83. Brand and plastic are type-ahead boxes fed by the supplied lists.** The
+project owner sent 18 brands with their plastics
+(`src/domain/catalog/brands.ts`, spellings kept as given). The boxes
+(`src/ui/SuggestInput.tsx`) merge those with whatever is already on his discs,
+most used first, and still accept anything typed. A phone's built-in
+suggestion list was not enough: it is easy to miss on iPhone and cannot narrow
+plastics to the chosen brand. Rules:
+
+- Enter picks the highlighted line. If the box already holds a listed value
+  exactly, Enter submits the form, so Quick add's "Enter saves" still works.
+- Leaving a box after typing "esp" or "westside" tidies it to the listed
+  spelling, so one maker does not become two in filters and stats.
+- Changing brand clears the plastic only when it is clearly another maker's
+  (listed or used elsewhere). Unknown plastics are left alone.
+- Brand names compare loosely ("Westside" equals "Westside Discs"). The mold
+  list now uses the supplied spelling. Gateway is in the mold list but not in
+  the supplied brands; it is still suggested.
+- Buying and trading gained a Brand box next to Plastic, filled in from the
+  picked mold, so a mold the list does not know can still get its maker.
+
+The Prodiscus list has both "Platinium" and "Platinum FLX". Kept as given
+until the owner says otherwise.
+
 ## Known issues (offline)
 
 - Only data and photos the phone has loaded are available offline. A screen

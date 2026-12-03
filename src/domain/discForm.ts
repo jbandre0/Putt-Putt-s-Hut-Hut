@@ -1,6 +1,7 @@
 // Pure conversion between the disc form (strings, as typed) and a disc row.
 // Validation mirrors the database CHECK constraints so errors show up in the
 // form instead of as a failed save.
+import { brandKey } from './catalog/brandSuggest'
 import { centsToInput, parseDollars } from './money/format'
 import type { Condition, Disc, DiscStatus, DiscType, Draft, Intent, SourceType } from './types'
 
@@ -189,9 +190,9 @@ export function learnFromCollection(
 ): Pick<Disc, 'manufacturer' | 'type' | 'speed' | 'glide' | 'turn' | 'fade'> | null {
   const m = mold.trim().toLowerCase()
   if (!m) return null
-  const mf = manufacturer.trim().toLowerCase()
+  const mf = brandKey(manufacturer)
   const matches = discs
-    .filter((d) => d.mold?.trim().toLowerCase() === m && (!mf || d.manufacturer?.trim().toLowerCase() === mf))
+    .filter((d) => d.mold?.trim().toLowerCase() === m && (!mf || brandKey(d.manufacturer) === mf))
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
   const best = matches.find((d) => d.speed != null) ?? matches[0]
   if (!best) return null

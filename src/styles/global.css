@@ -1396,6 +1396,45 @@ textarea {
   gap: 2px;
 }
 
+/* Brand and plastic boxes: shorter list so it stays above the keyboard */
+.suggest .combo-list {
+  max-height: min(264px, 40dvh);
+  overscroll-behavior: contain;
+}
+
+.suggest-box {
+  position: relative;
+  display: flex;
+}
+
+.suggest-box .input {
+  width: 100%;
+  min-width: 0;
+}
+
+.suggest-box .input:focus:not(:placeholder-shown) {
+  padding-right: 44px;
+}
+
+.suggest-clear {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 44px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.new-disc-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 .color-picks.compact .color-pick {
   width: 30px;
   height: 30px;

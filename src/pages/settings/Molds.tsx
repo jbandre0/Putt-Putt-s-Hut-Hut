@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import { useCanWrite } from '../../data/DataProvider'
 import { useRows } from '../../data/hooks'
 import { useSoftDelete, useUpdate, useUpsert } from '../../data/mutations'
+import { brandOptions, sameBrand } from '../../domain/catalog/brandSuggest'
 import { CATALOG } from '../../domain/catalog/molds'
 import { draft } from '../../domain/defaults'
 import { flightLabel, TYPE_LABEL } from '../../domain/discs'
@@ -14,6 +15,7 @@ import { EmptyState } from '../../ui/EmptyState'
 import { Field, TextField } from '../../ui/Form'
 import { SignedNumberInput } from '../../ui/SignedNumberInput'
 import { Sheet } from '../../ui/Sheet'
+import { SuggestInput } from '../../ui/SuggestInput'
 import { useToast } from '../../ui/Toast'
 
 type Editing = MoldCatalogEntry | 'new' | null
@@ -27,6 +29,7 @@ function MoldEditor({ mold, onDone }: { mold: MoldCatalogEntry | 'new'; onDone: 
   const [type, setType] = useState<DiscType>(init?.type ?? 'fairway')
   const [nums, setNums] = useState(['speed', 'glide', 'turn', 'fade'].map((k) => (init?.[k as 'speed'] ?? '') + ''))
   const [error, setError] = useState<string | null>(null)
+  const discs = useRows('discs')
 
   return (
     <form
@@ -46,7 +49,7 @@ function MoldEditor({ mold, onDone }: { mold: MoldCatalogEntry | 'new'; onDone: 
         }
       }}
     >
-      <TextField label="Brand" value={manufacturer} onChange={setManufacturer} />
+      <SuggestInput label="Brand" value={manufacturer} options={brandOptions(discs.data ?? [])} same={sameBrand} onChange={setManufacturer} />
       <TextField label="Mold" value={name} onChange={setName} />
       <Field label="Type" htmlFor="mtype">
         <select id="mtype" className="select" value={type} onChange={(e) => setType(e.target.value as DiscType)}>

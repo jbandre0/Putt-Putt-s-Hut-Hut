@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { useCanWrite } from '../../data/DataProvider'
 import { useRows } from '../../data/hooks'
 import { useUpsert } from '../../data/mutations'
+import { brandOptions, plasticFits, plasticOptions, sameBrand } from '../../domain/catalog/brandSuggest'
 import { COLOR_PALETTE, hexForColorName } from '../../domain/colors'
 import { draft } from '../../domain/defaults'
 import { CONDITION_LABEL, STATUS_LABEL, TYPE_LABEL } from '../../domain/discs'
@@ -11,6 +12,7 @@ import { facets } from '../../domain/filters'
 import { CONDITIONS, DISC_STATUSES, DISC_TYPES, type Disc, type LocationKind } from '../../domain/types'
 import { Field, FormSection, Segmented, TextField } from '../../ui/Form'
 import { SignedNumberInput } from '../../ui/SignedNumberInput'
+import { SuggestInput } from '../../ui/SuggestInput'
 import { useToast } from '../../ui/Toast'
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -138,15 +140,16 @@ export function DiscFormPage() {
     if (values.speed || values.type) return
     const hit = learnFromCollection(values.mold, values.manufacturer, discs.data ?? [])
     if (!hit) return
-    setV({
-      ...values,
-      manufacturer: values.manufacturer || (hit.manufacturer ?? ''),
+    // Merge onto the newest values: leaving the Brand box may have just tidied them
+    setV((now) => ({
+      ...(now ?? values),
+      manufacturer: (now ?? values).manufacturer || (hit.manufacturer ?? ''),
       type: hit.type ?? '',
       speed: hit.speed == null ? '' : String(hit.speed),
       glide: hit.glide == null ? '' : String(hit.glide),
       turn: hit.turn == null ? '' : String(hit.turn),
       fade: hit.fade == null ? '' : String(hit.fade),
-    })
+    }))
     setLearned(`Filled from your other ${values.mold.trim()}`)
   }
 
@@ -174,9 +177,7 @@ export function DiscFormPage() {
     }
   }
 
-  const plastics = values.manufacturer
-    ? [...new Set((discs.data ?? []).filter((d) => d.manufacturer?.toLowerCase() === values.manufacturer.toLowerCase()).map((d) => d.plastic).filter((p): p is string => !!p))].sort()
-    : fac.plastics
+  const mine = discs.data ?? []
 
   return (
     <form className="stack disc-form" onSubmit={onSubmit} noValidate>
@@ -191,8 +192,16 @@ export function DiscFormPage() {
 
       <section className="card form-grid">
         <TextField label="Mold" value={values.mold} onChange={(x) => set('mold', x)} onBlur={learn} suggestions={molds} autoComplete="off" autoCapitalize="words" autoFocus={!existing} enterKeyHint="next" className="span-2" />
-        <TextField label="Brand" value={values.manufacturer} onChange={(x) => set('manufacturer', x)} onBlur={learn} suggestions={fac.manufacturers} autoComplete="off" autoCapitalize="words" />
-        <TextField label="Plastic" value={values.plastic} onChange={(x) => set('plastic', x)} suggestions={plastics} autoComplete="off" autoCapitalize="words" />
+        <SuggestInput
+          label="Brand"
+          value={values.manufacturer}
+          options={brandOptions(mine)}
+          same={sameBrand}
+          onChange={(x) => set('manufacturer', x)}
+          onPick={(x) => setV({ ...values, manufacturer: x, plastic: plasticFits(x, values.plastic, mine) ? values.plastic : '' })}
+          onBlur={learn}
+        />
+        <SuggestInput label="Plastic" value={values.plastic} options={plasticOptions(values.manufacturer, mine)} onChange={(x) => set('plastic', x)} />
         <TextField label="Weight (g)" value={values.weight_g} onChange={(x) => set('weight_g', x)} error={errors.weight_g} type="number" inputMode="numeric" min={100} max={200} />
         <Field label="Type" className="span-2">
           <Segmented

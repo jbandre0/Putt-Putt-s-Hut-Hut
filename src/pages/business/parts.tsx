@@ -2,7 +2,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReady } from '../../data/DataProvider'
 import { useMoldIndex } from '../../data/discOps'
+import { useRows } from '../../data/hooks'
 import { ensurePlatforms, useMoneyRefresh } from '../../data/money'
+import { brandOptions, plasticFits, plasticOptions, sameBrand } from '../../domain/catalog/brandSuggest'
 import { draft } from '../../domain/defaults'
 import { discSubtitle, discTitle, flightLabel, searchText } from '../../domain/discs'
 import { formatCents, parseDollars } from '../../domain/money/format'
@@ -10,6 +12,7 @@ import type { Disc, Draft, Intent, Platform } from '../../domain/types'
 import { Field, Segmented } from '../../ui/Form'
 import { MoldCombobox } from '../../ui/MoldCombobox'
 import { Sheet } from '../../ui/Sheet'
+import { SuggestInput } from '../../ui/SuggestInput'
 
 /** Dollar input that keeps what he typed and reports cents (or NaN). */
 export function MoneyField({
@@ -155,13 +158,19 @@ export function PickDiscsSheet({
   )
 }
 
-/** Inline "new disc" for buys and trades: mold with autocomplete plus keeper/flip. */
+/** Inline "new disc" for buys and trades: mold, brand, plastic, keeper/flip. */
 export function NewDiscForm({ onAdd, defaultIntent = 'flip' }: { onAdd: (d: Draft<'discs'>) => void; defaultIntent?: Intent }) {
   const index = useMoldIndex()
   const [mold, setMold] = useState('')
   const [picked, setPicked] = useState<Partial<Draft<'discs'>>>({})
   const [intent, setIntent] = useState<Intent>(defaultIntent)
+  const [brand, setBrand] = useState('')
   const [plastic, setPlastic] = useState('')
+  const mine = useRows('discs').data ?? []
+  function chooseBrand(b: string) {
+    setBrand(b)
+    if (!plasticFits(b, plastic, mine)) setPlastic('')
+  }
   return (
     <div className="new-disc stack" style={{ gap: 8 }}>
       <MoldCombobox
@@ -170,15 +179,21 @@ export function NewDiscForm({ onAdd, defaultIntent = 'flip' }: { onAdd: (d: Draf
         index={index}
         onChange={(v) => {
           setMold(v)
+          // A brand that came with the previously picked mold goes with it
+          if (picked.manufacturer && brand === picked.manufacturer) setBrand('')
           setPicked({})
         }}
         onPick={(s) => {
           setMold(s.mold)
+          if (s.manufacturer) chooseBrand(s.manufacturer)
           setPicked({ manufacturer: s.manufacturer, type: s.type, speed: s.speed, glide: s.glide, turn: s.turn, fade: s.fade })
         }}
       />
+      <div className="new-disc-pair">
+        <SuggestInput label="Brand" hideLabel placeholder="Brand" value={brand} options={brandOptions(mine)} same={sameBrand} onChange={setBrand} onPick={chooseBrand} />
+        <SuggestInput label="Plastic" hideLabel placeholder="Plastic" value={plastic} options={plasticOptions(brand, mine)} onChange={setPlastic} />
+      </div>
       <div className="row">
-        <input className="input" placeholder="Plastic (optional)" value={plastic} onChange={(e) => setPlastic(e.target.value)} aria-label="Plastic" />
         <Segmented
           label="Keeper or flip"
           value={intent}
@@ -194,8 +209,9 @@ export function NewDiscForm({ onAdd, defaultIntent = 'flip' }: { onAdd: (d: Draf
         className="btn"
         disabled={!mold.trim()}
         onClick={() => {
-          onAdd(draft('discs', { ...picked, mold: mold.trim(), plastic: plastic.trim() || null, intent }))
+          onAdd(draft('discs', { ...picked, mold: mold.trim(), manufacturer: brand.trim() || null, plastic: plastic.trim() || null, intent }))
           setMold('')
+          setBrand('')
           setPlastic('')
           setPicked({})
         }}

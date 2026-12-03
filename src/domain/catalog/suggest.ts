@@ -4,6 +4,7 @@
 //   yours    molds that only exist on his own discs
 // Flight numbers prefer custom, then catalog, then his most recent disc.
 import type { Disc, DiscType, MoldCatalogEntry } from '../types'
+import { brandKey } from './brandSuggest'
 import { CATALOG, type CatalogMold } from './molds'
 
 export interface MoldSuggestion {
@@ -21,7 +22,7 @@ export interface MoldSuggestion {
 }
 
 const norm = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
-export const moldKey = (manufacturer: string | null | undefined, mold: string) => `${norm(manufacturer)}|${norm(mold)}`
+export const moldKey = (manufacturer: string | null | undefined, mold: string) => `${brandKey(manufacturer)}|${norm(mold)}`
 
 export function buildMoldIndex(input: {
   catalog?: CatalogMold[]
