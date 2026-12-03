@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useReady } from '../data/DataProvider'
+import { photoUrlQuery } from '../data/photoQuery'
 import type { Disc } from '../domain/types'
 import { thumbPath } from '../lib/images'
 
@@ -17,13 +18,7 @@ export function StoredPhoto({
 }) {
   const { adapter } = useReady()
   const p = thumb ? thumbPath(path) : path
-  const { data: url, isError } = useQuery({
-    queryKey: ['photo-url', adapter.householdId, p],
-    queryFn: () => adapter.photos.url(p),
-    staleTime: 50 * 60 * 1000, // signed URLs last 60 minutes
-    gcTime: 55 * 60 * 1000,
-    retry: 1,
-  })
+  const { data: url, isError } = useQuery(photoUrlQuery(adapter, p))
   if (isError) return <div className={`photo-missing ${className ?? ''}`}>Photo unavailable</div>
   if (!url) return <div className={`photo-loading ${className ?? ''}`} aria-hidden />
   return <img src={url} alt={alt} className={className} loading="lazy" decoding="async" />

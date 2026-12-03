@@ -522,3 +522,16 @@ plain link as before. Only photos actually viewed are saved, not the whole
 library. Needs the live phone to prove the download works against Supabase
 storage's cross-origin rules; the fallback keeps online behavior unchanged
 either way.
+
+**D82. Photo lookups must run offline.** After D81 the photo showed a blank
+box offline: the lookup waits for a connection by default, so it never reached
+the saved copy. The lookup now runs regardless (`src/data/photoQuery.ts`,
+`networkMode: 'always'`); with a saved copy it shows, without one it says
+"unavailable". Reproduced and verified in the browser by switching the app
+offline; tested, including a case that shows the old waiting behavior.
+
+## Known issues (offline)
+
+- Only data and photos the phone has loaded are available offline. A screen
+  never opened while online may show as empty. Loading everything in the
+  background after sign-in would fix that if it matters.
