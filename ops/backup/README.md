@@ -18,8 +18,11 @@ These files go in a **separate, private** GitHub repo (for example
      key). This key can read everything in the project, including the other
      apps that share it, which is why it only lives here. The script itself
      only reads this app's `pphh_` tables and `pphh-disc-photos` bucket.
-5. Actions tab > Nightly backup > Run workflow. It should finish green in a
-   minute or two and commit `data/` and `photos/`.
+5. Start the first run: Actions tab > Nightly backup > Run workflow, or push
+   any change to this README from GitHub Desktop (that also starts it). It
+   should finish green in a minute or two and commit `data/` and `photos/`.
+   (The very first run, triggered by publishing, fails until step 4 is done.
+   That is expected.)
 
 From then on it runs every night by itself.
 

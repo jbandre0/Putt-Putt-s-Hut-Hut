@@ -1,12 +1,20 @@
 name: Nightly backup
 
-# Runs every night, and any time from the Actions tab (Run workflow).
+# Runs every night, any time from the Actions tab (Run workflow), and when the
+# script or this file changes (a push from your computer; the backup's own
+# nightly commits never retrigger it).
 # Reading every table and writing "last backup" also keeps the free Supabase
 # project active. A failed run emails the repo owner (GitHub default).
 on:
   schedule:
     - cron: '17 8 * * *' # 08:17 UTC daily (about 2-3 AM US time)
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/**'
+      - 'README.md'
 
 permissions:
   contents: write
