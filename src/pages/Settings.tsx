@@ -9,6 +9,7 @@ import { generateSeed, SEED_TAG } from '../domain/seed/generate'
 import { loadMoneyFixture, removeMoneyFixture } from '../data/money'
 import { Icon } from '../ui/Icon'
 import { BackupStatus } from '../ui/BackupStatus'
+import { OfflineCopyStatus } from '../ui/OfflineCopyStatus'
 
 const TESTING_KEY = 'pphh.testing'
 
@@ -295,6 +296,13 @@ export function Settings() {
           Backup, restore and export
         </Link>
       </section>
+
+      {mode === 'supabase' && (
+        <section className="card settings-section">
+          <h2>Offline copy</h2>
+          <OfflineCopyStatus />
+        </section>
+      )}
 
       {mode === 'supabase' && (
         <section className="card settings-section">

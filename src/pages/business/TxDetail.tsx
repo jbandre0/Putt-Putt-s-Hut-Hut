@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useCanWrite, useReady } from '../../data/DataProvider'
+import { useOnline } from '../../data/offline'
 import { deleteTransaction, restoreTransaction, syncStatuses, useMoney, useMoneyRefresh } from '../../data/money'
 import { discTitle } from '../../domain/discs'
 import { centsToInput, formatCents } from '../../domain/money/format'
@@ -44,11 +45,14 @@ export function TxDetail() {
   })
   const history = useQuery({ queryKey: ['history', 'transactions', id], queryFn: () => adapter.history('transactions', id!) })
 
-  const tx = all.data?.tx
-  if (all.isLoading || money.isLoading) return <p className="muted pulse">Loading...</p>
+  const online = useOnline()
+
+  // Until the full record arrives (or with no signal), show the saved copy
+  const tx = all.data ? all.data.tx : money.transactions.find((t) => t.id === id)
+  if ((!tx && all.isLoading) || money.isLoading) return <p className="muted pulse">Loading...</p>
   if (!tx) return <p>That transaction isn't here. <Link to="/business/ledger">Ledger</Link></p>
 
-  const lines = (all.data?.lines ?? []).filter((l) => tx.deleted_at || !l.deleted_at)
+  const lines = (all.data?.lines ?? money.lines.filter((l) => l.transaction_id === tx.id)).filter((l) => tx.deleted_at || !l.deleted_at)
   const entries = money.ledger.entries.filter((e) => e.transactionId === tx.id)
   const refunds = money.transactions.filter((t) => t.reverses_transaction_id === tx.id)
   const original = tx.reverses_transaction_id ? money.transactions.find((t) => t.id === tx.reverses_transaction_id) : null
@@ -205,6 +209,7 @@ export function TxDetail() {
             <span>{new Date(tx.updated_at).toLocaleString()} (version {tx.version})</span>
           </div>
         )}
+        {!online && !history.data && <p className="muted">The full change history needs a connection.</p>}
         {(history.data ?? []).map((h, i) => (
           <div key={i} className="settings-row">
             <span className="muted">{h.action.replace('_', ' ')}</span>

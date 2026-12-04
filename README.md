@@ -109,7 +109,9 @@ keeps the free Supabase project active.
 
 The build includes a web app manifest and a service worker (`vite-plugin-pwa`,
 custom worker in `src-sw/`). The worker caches the app itself; data offline
-comes from the React Query cache saved to IndexedDB (`src/data/offline.ts`).
+comes from the React Query cache saved to IndexedDB (`src/data/offline.ts`),
+filled ahead of time with every table and photo thumbnail
+(`src/data/prefetch.ts`).
 Offline is read only. New deploys show a "Reload" prompt.
 
 ## Ground rules

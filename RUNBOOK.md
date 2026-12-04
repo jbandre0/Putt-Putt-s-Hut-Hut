@@ -137,6 +137,9 @@ years.
   a Reload button.
 - With no signal it shows the data it saved last time, read only, with a
   banner saying so. Editing comes back the moment it is online.
-- Photos the phone has shown are saved on it too (separate from the data
-  copy), so they still appear offline. A photo never opened online is not.
+- While online it saves all the data and a small version of every disc photo
+  by itself. Settings > Offline copy shows what is saved, with a "Save now"
+  button if something is missing. Full-size photos are saved once opened.
+- The first time on each phone this downloads up to about 15 MB for 500
+  photos, counted against the shared Supabase data allowance.
 - Signing out clears the saved copy and saved photos on that phone.

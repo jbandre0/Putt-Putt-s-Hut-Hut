@@ -557,6 +557,34 @@ until the owner says otherwise.
 
 ## Known issues (offline)
 
-- Only data and photos the phone has loaded are available offline. A screen
-  never opened while online may show as empty. Loading everything in the
-  background after sign-in would fix that if it matters.
+- Data and small photos are loaded ahead of time (D84, D85). Full-size
+  photos are offline only once viewed. Deleted transactions and edit history
+  need a connection. Not yet checked on a real iPhone.
+
+## Loading everything for offline (2026-12-04)
+
+**D84. The whole collection is saved ahead of time.** Before this, only
+screens opened while online had data offline. After sign-in, when the
+connection returns, and when the app comes back to the front, every table,
+settings and members are loaded into the offline copy
+(`src/data/prefetch.ts`), skipping anything under 10 minutes old. One failed
+table does not stop the rest.
+
+**D85. Small photos are downloaded too.** The thumbnail of every disc photo
+not already on the phone is fetched, with links signed in batches of 100 and
+four downloads at a time. At about 30 KB at most each, 500 photos are under
+15 MB, paid once per phone. Full photos are still saved only when viewed;
+offline, a full photo that was never opened shows its thumbnail instead.
+
+**D86. A failed refresh no longer removes saved data.** The saved copy
+included only queries whose status was success, so a refresh that failed on a
+weak signal dropped that table from the phone. It now keeps anything that has
+data. Reproduced in a failing test first.
+
+**D87. Sign out stops the loading and empties memory** before clearing the
+saved copy, so nothing is written back afterward.
+
+**Checked** against a local stand-in backend with made-up data: after one
+online open, with the backend then unreachable and the app reloaded, Bags,
+Business, the Ledger, a transaction, Wishlist, Collection and a disc page
+showed their data and small photos without having been opened.

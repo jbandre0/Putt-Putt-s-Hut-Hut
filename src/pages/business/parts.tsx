@@ -60,9 +60,12 @@ export function usePlatforms(): void {
   const { adapter } = useReady()
   const refresh = useMoneyRefresh()
   useEffect(() => {
-    void ensurePlatforms(adapter).then(async (created) => {
-      if (created) await refresh()
-    })
+    ensurePlatforms(adapter)
+      .then(async (created) => {
+        if (created) await refresh()
+      })
+      // No signal: nothing to do, the next online visit tries again
+      .catch(() => undefined)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adapter])
 }
