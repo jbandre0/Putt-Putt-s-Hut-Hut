@@ -1,5 +1,6 @@
 // Decides where data lives (Supabase or this device), handles sign-in, and
 // hands the right adapter to the rest of the app.
+import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Role } from '../domain/types'
 import type { DataAdapter, Session } from './adapter'
@@ -7,6 +8,7 @@ import { LocalAdapter } from './localAdapter'
 import { SupabaseAdapter } from './supabaseAdapter'
 import { AUTH_STORAGE_KEY, getSupabase, hasSupabase } from './supabaseClient'
 import { clearPhotoCache } from './photoCache'
+import { cancelOfflineLoad } from './prefetch'
 import { clearPersistedCache, forgetMembership, parseStoredUser, recallMembership, rememberMembership, useOnline } from './offline'
 
 type AuthState =
@@ -68,6 +70,7 @@ async function loadSupabaseSession(): Promise<AuthState> {
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
+  const qc = useQueryClient()
 
   useEffect(() => {
     let cancelled = false
@@ -125,12 +128,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (hasSupabase) {
+      cancelOfflineLoad()
       forgetMembership()
+      // Empty memory first, or the next save would write the old data back
+      qc.clear()
       await clearPersistedCache()
       await clearPhotoCache().catch(() => undefined)
       await (await getSupabase()).auth.signOut()
     }
-  }, [])
+  }, [qc])
 
   const changePassword = useCallback(async (newPassword: string) => {
     const { error } = await (await getSupabase()).auth.updateUser({ password: newPassword })

@@ -22,7 +22,7 @@ import {
   type PhotoStore,
 } from './adapter'
 import { planImport } from './importPlan'
-import { deleteCachedPhotos, getCachedPhoto, putCachedPhoto } from './photoCache'
+import { deleteCachedPhotos, getCachedPhoto, putCachedPhoto, savedPhotoPaths } from './photoCache'
 
 export const PHOTO_BUCKET = 'pphh-disc-photos'
 
@@ -34,6 +34,8 @@ export const dbTable = (name: string) => `pphh_${name}`
 const PAGE = 1000 // PostgREST default max rows per request
 const WRITE_CHUNK = 250
 const SIGNED_URL_SECONDS = 60 * 60
+const SIGN_CHUNK = 100
+const DOWNLOADS_AT_ONCE = 4
 
 // Server-managed columns are never sent from the client.
 function stripServerFields<T extends object>(row: T): T {
@@ -100,6 +102,30 @@ export class SupabaseAdapter implements DataAdapter {
           // fall through
         }
         return signedUrl
+      },
+      countSaved: async (paths) => (await savedPhotoPaths(paths)).size,
+      keepForOffline: async (paths, signal) => {
+        const saved = await savedPhotoPaths(paths)
+        const wanted = paths.filter((p) => !saved.has(p))
+        for (let i = 0; i < wanted.length && !signal?.aborted; i += SIGN_CHUNK) {
+          // One request signs a whole batch of links
+          const { data, error } = await this.sb.storage.from(PHOTO_BUCKET).createSignedUrls(wanted.slice(i, i + SIGN_CHUNK), SIGNED_URL_SECONDS)
+          fail(error, 'Could not load photos')
+          const queue = (data ?? []).filter((d) => d.path && d.signedUrl)
+          const worker = async () => {
+            for (let d = queue.shift(); d && !signal?.aborted; d = queue.shift()) {
+              try {
+                const res = await fetch(d.signedUrl!, { signal })
+                if (!res.ok) continue
+                const blob = await res.blob()
+                if (!signal?.aborted) await putCachedPhoto(d.path!, blob)
+              } catch {
+                // this one is picked up next time
+              }
+            }
+          }
+          await Promise.all(Array.from({ length: DOWNLOADS_AT_ONCE }, worker))
+        }
       },
       remove: async (paths) => {
         if (paths.length === 0) return

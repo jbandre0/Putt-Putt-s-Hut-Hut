@@ -8,6 +8,7 @@ import { lazy, useEffect, useState } from 'react'
 import { Welcome, welcomeSeen } from '../pages/Welcome'
 import { createHashRouter, RouterProvider } from 'react-router'
 import { DataProvider, useData } from '../data/DataProvider'
+import { OfflineLoader } from '../data/OfflineLoader'
 import { Collection } from '../pages/collection/Collection'
 import { DiscDetail } from '../pages/disc/DiscDetail'
 import { DiscFormPage } from '../pages/disc/DiscFormPage'
@@ -126,8 +127,13 @@ function Gate() {
 
 function Ready({ userId }: { userId: string }) {
   const [welcomed, setWelcomed] = useState(() => welcomeSeen(userId))
-  if (!welcomed) return <Welcome onDone={() => setWelcomed(true)} />
-  return <RouterProvider router={router} />
+  return (
+    <>
+      {/* On-device mode already has everything on the phone */}
+      {hasSupabase && <OfflineLoader />}
+      {welcomed ? <RouterProvider router={router} /> : <Welcome onDone={() => setWelcomed(true)} />}
+    </>
+  )
 }
 
 export function App() {

@@ -20,6 +20,12 @@ export async function putCachedPhoto(path: string, blob: Blob): Promise<void> {
   await (await db()).put('blobs', blob, path)
 }
 
+/** Which of these paths already have a saved copy (without reading the pictures). */
+export async function savedPhotoPaths(paths: string[]): Promise<Set<string>> {
+  const keys = new Set((await (await db()).getAllKeys('blobs')) as string[])
+  return new Set(paths.filter((p) => keys.has(p)))
+}
+
 export async function deleteCachedPhotos(paths: string[]): Promise<void> {
   const d = await db()
   for (const p of paths) await d.delete('blobs', p)

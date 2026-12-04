@@ -9,6 +9,8 @@ export function photoUrlQuery(adapter: Pick<DataAdapter, 'householdId' | 'photos
     // needs none, so waiting left an empty box offline. Run regardless: the
     // photo store uses the saved copy, or fails and shows "unavailable".
     networkMode: 'always' as const,
+    // Try again for the real picture once the connection is back
+    refetchOnReconnect: true,
     staleTime: 50 * 60 * 1000, // signed links last 60 minutes
     gcTime: 55 * 60 * 1000,
     retry: 1,

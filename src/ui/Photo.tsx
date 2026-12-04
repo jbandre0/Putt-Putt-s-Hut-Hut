@@ -19,6 +19,9 @@ export function StoredPhoto({
   const { adapter } = useReady()
   const p = thumb ? thumbPath(path) : path
   const { data: url, isError } = useQuery(photoUrlQuery(adapter, p))
+  // Offline, a full photo never opened online isn't on the phone, but its
+  // small version is: better a soft picture than none.
+  if (isError && !thumb) return <StoredPhoto path={path} thumb alt={alt} className={className} />
   if (isError) return <div className={`photo-missing ${className ?? ''}`}>Photo unavailable</div>
   if (!url) return <div className={`photo-loading ${className ?? ''}`} aria-hidden />
   return <img src={url} alt={alt} className={className} loading="lazy" decoding="async" />

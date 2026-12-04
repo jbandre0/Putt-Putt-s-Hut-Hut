@@ -45,6 +45,10 @@ export interface PhotoStore {
   /** A URL the browser can display. Signed and short-lived for Supabase. */
   url(path: string): Promise<string>
   remove(paths: string[]): Promise<void>
+  /** Download any of these not yet on this phone. Only needed when photos live elsewhere. */
+  keepForOffline?(paths: string[], signal?: AbortSignal): Promise<void>
+  /** How many of these are on this phone. */
+  countSaved?(paths: string[]): Promise<number>
 }
 
 export interface HistoryEntry {
