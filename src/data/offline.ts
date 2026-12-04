@@ -29,7 +29,10 @@ export const persister = createAsyncStoragePersister({ storage: idbStorage, key:
 /** Only table data and settings are worth keeping; photo URLs expire. */
 export function shouldPersist(q: Query): boolean {
   const k = q.queryKey[0]
-  return q.state.status === 'success' && (k === 'rows' || k === 'settings' || k === 'members')
+  // Judge by whether there is data, not by status: a refresh that fails (weak
+  // signal) marks the query as errored while it still holds the last good
+  // data, and that must stay in the saved copy.
+  return q.state.data !== undefined && (k === 'rows' || k === 'settings' || k === 'members')
 }
 
 export const CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000

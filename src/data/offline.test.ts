@@ -45,6 +45,24 @@ describe('the offline copy keeps data after you leave a screen', () => {
   })
 })
 
+describe('a refresh that fails (weak signal)', () => {
+  it('keeps the data already saved', async () => {
+    const client = createAppQueryClient()
+    await client.fetchQuery({ queryKey: DISCS_KEY, queryFn: async () => [{ id: 'my-disc' }] })
+    await client
+      .fetchQuery({ queryKey: DISCS_KEY, staleTime: 0, retry: false, queryFn: () => Promise.reject(new Error('Failed to fetch')) })
+      .catch(() => undefined)
+    expect(client.getQueryState(DISCS_KEY)?.status).toBe('error')
+    expect(savedKeys(client)).toEqual(['rows/household-1/discs'])
+  })
+
+  it('saves nothing for a table that has never loaded', async () => {
+    const client = createAppQueryClient()
+    await client.fetchQuery({ queryKey: DISCS_KEY, retry: false, queryFn: () => Promise.reject(new Error('no')) }).catch(() => undefined)
+    expect(savedKeys(client)).toEqual([])
+  })
+})
+
 describe('parseStoredUser (opening the app with no signal)', () => {
   const NOW = Date.UTC(2026, 11, 2)
   const saved = (over: object = {}) =>
